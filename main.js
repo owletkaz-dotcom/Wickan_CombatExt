@@ -4,33 +4,68 @@ import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
 
 // Names used to store/share data. Change "com.example" to something unique to you.
 const NS = "com.example.combat";
-const INIT_KEY = `${NS}/initiative`;   // shared with everyone in the room
-const CHAT_CHANNEL = `${NS}/chat`;     // live messages between players
-const ACTIONS_KEY = `${NS}/my-actions`; // saved on YOUR browser only
+const INIT_KEY = `${NS}/initiative`;     // shared with everyone in the room
+const CHAT_CHANNEL = `${NS}/chat`;       // live messages between players
+const ACTIONS_KEY = `${NS}/my-actions`;  // saved on YOUR browser only
+const STATS_KEY = `${NS}/my-stats`;      // saved on YOUR browser only
+const ITEMS_KEY = `${NS}/my-items`;      // saved on YOUR browser only
+
+const STAT_NAMES = ["STR", "AGI", "GRD", "VIS", "COG", "SKI"];
+
+// ---------- Saving / loading (this browser only) ----------
+function load(key, fallback) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (saved !== null && saved !== undefined) return saved;
+  } catch {}
+  return fallback;
+}
+
+function save(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+}
+
+// ---------- Starter data (only used the very first time) ----------
+const DEFAULT_ACTIONS = [
+  { id: "a1", icon: "⚔️", name: "Attack", formula: "1d20+5", stat: "", gif: "" },
+  { id: "a2", icon: "💥", name: "Damage", formula: "2d6+3", stat: "", gif: "" },
+  { id: "a3", icon: "🛡️", name: "Defend", formula: "1d12", stat: "", gif: "" },
+];
+
+const DEFAULT_ITEMS = [
+  { id: "i1", icon: "🗡️", name: "Iron Sword", formula: "1d6", stat: "STR", gif: "", equipped: false },
+  { id: "i2", icon: "🏹", name: "Short Bow", formula: "1d6", stat: "AGI", gif: "", equipped: false },
+];
 
 // ---------- State ----------
 let initiative = { round: 1, turn: 0, list: [] }; // list = [{ id, name, value }]
-let myActions = loadActions();
+let myActions = loadList(ACTIONS_KEY, DEFAULT_ACTIONS);
+let items = loadList(ITEMS_KEY, DEFAULT_ITEMS);
+let stats = loadStats();
 let playerName = "Player";
+
+function loadList(key, fallback) {
+  const saved = load(key, fallback);
+  return Array.isArray(saved) ? saved : fallback;
+}
+
+function loadStats() {
+  const result = {};
+  STAT_NAMES.forEach((s) => (result[s] = 3)); // everyone starts at 3
+  const saved = load(STATS_KEY, null);
+  if (saved && typeof saved === "object") {
+    STAT_NAMES.forEach((s) => {
+      if (Number.isFinite(saved[s])) result[s] = saved[s];
+    });
+  }
+  return result;
+}
 
 // ---------- Helpers ----------
 const $ = (id) => document.getElementById(id);
 
-function loadActions() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(ACTIONS_KEY));
-    if (Array.isArray(saved)) return saved;
-  } catch {}
-  // Starter examples so the bar isn't empty
-  return [
-    { id: "a1", icon: "⚔️", name: "Attack", formula: "1d20+5", gif: "" },
-    { id: "a2", icon: "💥", name: "Damage", formula: "2d6+3", gif: "" },
-    { id: "a3", icon: "🛡️", name: "Defend", formula: "1d12", gif: "" },
-  ];
-}
-
-function saveActions() {
-  try { localStorage.setItem(ACTIONS_KEY, JSON.stringify(myActions)); } catch {}
+function showError(id, text) {
+  $(id).textContent = text;
 }
 
 // ---------- Dice ----------
@@ -46,6 +81,19 @@ function rollDice(formula) {
   for (let i = 0; i < count; i++) rolls.push(1 + Math.floor(Math.random() * sides));
   const total = rolls.reduce((a, b) => a + b, 0) + mod;
   return { rolls, mod, total };
+}
+
+// ---------- Page tabs ----------
+function setupTabs() {
+  const buttons = document.querySelectorAll("#tabs button");
+  buttons.forEach((btn) => {
+    btn.onclick = () => {
+      buttons.forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".tab").forEach((t) => {
+        t.classList.toggle("active", t.id === `tab-${btn.dataset.tab}`);
+      });
+    };
+  });
 }
 
 // ---------- Initiative tracker ----------
@@ -133,8 +181,10 @@ function addChat(msg) {
 
   const detail = document.createElement("div");
   detail.className = "detail";
-  const modText = msg.mod ? ` ${msg.mod > 0 ? "+" : "-"} ${Math.abs(msg.mod)}` : "";
-  detail.textContent = `${msg.formula}: [${msg.rolls.join(", ")}]${modText}`;
+  let text = `${msg.formula}: [${msg.rolls.join(", ")}]`;
+  if (msg.mod) text += ` ${msg.mod > 0 ? "+" : "-"} ${Math.abs(msg.mod)}`;
+  if (msg.statBonus) text += ` + ${msg.statLabel} ${msg.statBonus}`;
+  detail.textContent = text;
 
   div.append(who, what, total, detail);
 
@@ -150,13 +200,19 @@ function addChat(msg) {
 }
 
 // ---------- Hotbar ----------
+// The hotbar shows your equipped items first, then your own custom actions.
 function renderActions() {
   const box = $("actions");
   box.innerHTML = "";
-  myActions.forEach((a) => {
+
+  const equipped = items.filter((i) => i.equipped).map((i) => ({ ...i, fromItem: true }));
+  const everything = [...equipped, ...myActions];
+
+  everything.forEach((a) => {
     const btn = document.createElement("button");
-    btn.className = "action";
-    btn.title = `${a.name} (${a.formula})`;
+    btn.className = a.fromItem ? "action item" : "action";
+    const bonus = a.stat ? ` + ${a.stat}` : "";
+    btn.title = `${a.name} (${a.formula}${bonus})`;
     btn.textContent = a.icon;
 
     const label = document.createElement("small");
@@ -166,11 +222,18 @@ function renderActions() {
     const del = document.createElement("button");
     del.className = "del";
     del.textContent = "✕";
-    del.title = "Delete action";
+    del.title = a.fromItem ? "Unequip" : "Delete action";
     del.onclick = (e) => {
       e.stopPropagation();
-      myActions = myActions.filter((o) => o.id !== a.id);
-      saveActions();
+      if (a.fromItem) {
+        const it = items.find((o) => o.id === a.id);
+        if (it) it.equipped = false;
+        save(ITEMS_KEY, items);
+        renderInventory();
+      } else {
+        myActions = myActions.filter((o) => o.id !== a.id);
+        save(ACTIONS_KEY, myActions);
+      }
       renderActions();
     };
     btn.append(del);
@@ -183,13 +246,18 @@ function renderActions() {
 async function useAction(a) {
   const result = rollDice(a.formula);
   if (!result) return;
+  const bonus = a.stat ? stats[a.stat] || 0 : 0;
   const msg = {
     who: playerName,
     icon: a.icon,
     label: a.name,
     formula: a.formula,
     gif: a.gif,
-    ...result,
+    rolls: result.rolls,
+    mod: result.mod,
+    statLabel: a.stat || "",
+    statBonus: bonus,
+    total: result.total + bonus,
   };
   // "ALL" = show for me and send to everyone else in the room
   await OBR.broadcast.sendMessage(CHAT_CHANNEL, msg, { destination: "ALL" });
@@ -200,19 +268,134 @@ function setupActionForm() {
     e.preventDefault();
     const formula = $("act-formula").value.trim();
     if (!rollDice(formula)) {
-      alert("Dice format should look like 1d20+5, 2d6, or d8-1");
+      showError("action-error", "Dice format should look like 1d20+5, 2d6, or d8-1");
       return;
     }
+    showError("action-error", "");
     myActions.push({
       id: crypto.randomUUID(),
       icon: $("act-icon").value.trim(),
       name: $("act-name").value.trim(),
       formula,
+      stat: $("act-stat").value,
       gif: $("act-gif").value.trim(),
     });
-    saveActions();
+    save(ACTIONS_KEY, myActions);
     renderActions();
     $("action-form").reset();
+  };
+}
+
+// ---------- Stat sheet ----------
+function renderStats() {
+  const box = $("stats");
+  box.innerHTML = "";
+  STAT_NAMES.forEach((name) => {
+    const wrap = document.createElement("div");
+    wrap.className = "stat";
+
+    const label = document.createElement("label");
+    label.textContent = name;
+    label.htmlFor = `stat-${name}`;
+
+    const input = document.createElement("input");
+    input.type = "number";
+    input.id = `stat-${name}`;
+    input.min = "0";
+    input.max = "99";
+    input.value = stats[name];
+    input.onchange = () => {
+      let v = Math.round(Number(input.value));
+      if (!Number.isFinite(v)) v = 0;
+      v = Math.max(0, Math.min(99, v));
+      stats[name] = v;
+      input.value = v;
+      save(STATS_KEY, stats);
+    };
+
+    wrap.append(label, input);
+    box.append(wrap);
+  });
+}
+
+// ---------- Inventory ----------
+function renderInventory() {
+  const ul = $("item-list");
+  ul.innerHTML = "";
+
+  if (items.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "empty";
+    empty.textContent = "No items yet. Add one below.";
+    ul.append(empty);
+    return;
+  }
+
+  items.forEach((it) => {
+    const li = document.createElement("li");
+    if (it.equipped) li.className = "equipped";
+
+    const icon = document.createElement("span");
+    icon.className = "icon";
+    icon.textContent = it.icon;
+
+    const info = document.createElement("div");
+    info.className = "info";
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = it.name;
+    const detail = document.createElement("div");
+    detail.className = "detail";
+    detail.textContent = `${it.formula}${it.stat ? ` + ${it.stat}` : ""}`;
+    info.append(name, detail);
+
+    const equip = document.createElement("button");
+    equip.className = it.equipped ? "equip-btn on" : "equip-btn";
+    equip.textContent = it.equipped ? "Equipped" : "Equip";
+    equip.onclick = () => {
+      it.equipped = !it.equipped;
+      save(ITEMS_KEY, items);
+      renderInventory();
+      renderActions();
+    };
+
+    const del = document.createElement("button");
+    del.className = "x";
+    del.textContent = "✕";
+    del.title = "Delete item";
+    del.onclick = () => {
+      items = items.filter((o) => o.id !== it.id);
+      save(ITEMS_KEY, items);
+      renderInventory();
+      renderActions();
+    };
+
+    li.append(icon, info, equip, del);
+    ul.append(li);
+  });
+}
+
+function setupItemForm() {
+  $("item-form").onsubmit = (e) => {
+    e.preventDefault();
+    const formula = $("item-formula").value.trim();
+    if (!rollDice(formula)) {
+      showError("item-error", "Dice format should look like 1d6, 2d8+1, or d10-1");
+      return;
+    }
+    showError("item-error", "");
+    items.push({
+      id: crypto.randomUUID(),
+      icon: $("item-icon").value.trim(),
+      name: $("item-name").value.trim(),
+      formula,
+      stat: $("item-stat").value,
+      gif: $("item-gif").value.trim(),
+      equipped: false,
+    });
+    save(ITEMS_KEY, items);
+    renderInventory();
+    $("item-form").reset();
   };
 }
 
@@ -233,8 +416,12 @@ OBR.onReady(async () => {
   // Receive chat messages
   OBR.broadcast.onMessage(CHAT_CHANNEL, (event) => addChat(event.data));
 
+  setupTabs();
   setupInitiativeControls();
   setupActionForm();
+  setupItemForm();
   renderInitiative();
   renderActions();
+  renderStats();
+  renderInventory();
 });

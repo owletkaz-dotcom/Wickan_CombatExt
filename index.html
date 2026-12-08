@@ -7,41 +7,95 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- INITIATIVE TRACKER -->
-  <section id="initiative">
-    <header>
-      <h2>Initiative</h2>
-      <span id="round">Round 1</span>
-      <button id="next-turn">Next turn ▶</button>
-    </header>
-    <ul id="init-list"></ul>
-    <form id="init-form">
-      <input id="init-name" placeholder="Name" required />
-      <input id="init-value" type="number" placeholder="Init" required />
-      <button type="submit">Add</button>
-      <button type="button" id="init-clear" title="Clear all">Clear</button>
-    </form>
-  </section>
+  <!-- PAGE TABS -->
+  <nav id="tabs">
+    <button data-tab="combat" class="active">Combat</button>
+    <button data-tab="sheet">Sheet</button>
+    <button data-tab="inventory">Inventory</button>
+  </nav>
 
-  <!-- CHAT / ROLL LOG -->
-  <section id="chat">
-    <div id="chat-log"></div>
-  </section>
+  <!-- PAGE 1: COMBAT -->
+  <div id="tab-combat" class="tab active">
+    <!-- INITIATIVE TRACKER -->
+    <section id="initiative">
+      <header>
+        <h2>Initiative</h2>
+        <span id="round">Round 1</span>
+        <button id="next-turn">Next turn ▶</button>
+      </header>
+      <ul id="init-list"></ul>
+      <form id="init-form">
+        <input id="init-name" placeholder="Name" required />
+        <input id="init-value" type="number" placeholder="Init" required />
+        <button type="submit">Add</button>
+        <button type="button" id="init-clear" title="Clear all">Clear</button>
+      </form>
+    </section>
 
-  <!-- ACTION HOTBAR -->
-  <section id="hotbar">
-    <div id="actions"></div>
+    <!-- CHAT / ROLL LOG -->
+    <section id="chat">
+      <div id="chat-log"></div>
+    </section>
+
+    <!-- ACTION HOTBAR -->
+    <section id="hotbar">
+      <div id="actions"></div>
+      <details>
+        <summary>+ Add action</summary>
+        <form id="action-form">
+          <input id="act-icon" placeholder="Icon (emoji)" maxlength="4" required />
+          <input id="act-name" placeholder="Name (e.g. Sword Slash)" required />
+          <input id="act-formula" placeholder="Dice (e.g. 1d20+5)" required />
+          <select id="act-stat">
+            <option value="">No stat bonus</option>
+            <option value="STR">+ STR</option>
+            <option value="AGI">+ AGI</option>
+            <option value="GRD">+ GRD</option>
+            <option value="VIS">+ VIS</option>
+            <option value="COG">+ COG</option>
+            <option value="SKI">+ SKI</option>
+          </select>
+          <input id="act-gif" placeholder="Optional GIF link (https://...)" />
+          <p id="action-error" class="error"></p>
+          <button type="submit">Save action</button>
+        </form>
+      </details>
+    </section>
+  </div>
+
+  <!-- PAGE 2: STAT SHEET -->
+  <div id="tab-sheet" class="tab">
+    <h2>Stats</h2>
+    <div id="stats"></div>
+    <p class="hint">Click a number to change it. Items and actions linked to a stat add that number to their roll.</p>
+  </div>
+
+  <!-- PAGE 3: INVENTORY -->
+  <div id="tab-inventory" class="tab">
+    <h2>Inventory</h2>
+    <p class="hint">Equipped items appear on your Combat hotbar automatically.</p>
+    <ul id="item-list"></ul>
     <details>
-      <summary>+ Add action</summary>
-      <form id="action-form">
-        <input id="act-icon" placeholder="Icon (emoji)" maxlength="4" required />
-        <input id="act-name" placeholder="Name (e.g. Sword Slash)" required />
-        <input id="act-formula" placeholder="Dice (e.g. 1d20+5)" required />
-        <input id="act-gif" placeholder="Optional GIF link (https://...)" />
-        <button type="submit">Save action</button>
+      <summary>+ Add item</summary>
+      <form id="item-form">
+        <input id="item-icon" placeholder="Icon (emoji)" maxlength="4" required />
+        <input id="item-name" placeholder="Name (e.g. Iron Sword)" required />
+        <input id="item-formula" placeholder="Dice (e.g. 1d6)" required />
+        <select id="item-stat">
+          <option value="">No stat bonus</option>
+          <option value="STR">+ STR</option>
+          <option value="AGI">+ AGI</option>
+          <option value="GRD">+ GRD</option>
+          <option value="VIS">+ VIS</option>
+          <option value="COG">+ COG</option>
+          <option value="SKI">+ SKI</option>
+        </select>
+        <input id="item-gif" placeholder="Optional GIF link (https://...)" />
+        <p id="item-error" class="error"></p>
+        <button type="submit">Save item</button>
       </form>
     </details>
-  </section>
+  </div>
 
   <script type="module" src="main.js"></script>
 </body>
