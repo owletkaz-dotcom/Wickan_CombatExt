@@ -1,12 +1,13 @@
 {
   "name": "Combat Hotbar",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "manifest_version": 1,
   "action": {
-    "title": "Combat",
+    "title": "Combat bar",
     "icon": "https://owletkaz-dotcom.github.io/Wickan_CombatExt/icon.svg",
-    "popover": "https://owletkaz-dotcom.github.io/Wickan_CombatExt/index.html",
-    "width": 400,
-    "height": 640
-  }
+    "popover": "https://owletkaz-dotcom.github.io/Wickan_CombatExt/launcher.html",
+    "width": 220,
+    "height": 130
+  },
+  "background_url": "https://owletkaz-dotcom.github.io/Wickan_CombatExt/background.html"
 }

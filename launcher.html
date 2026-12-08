@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Combat bar</title>
+  <style>
+    body {
+      margin: 0; padding: 12px;
+      background: #1d1d2b; color: #e8e8f0;
+      font: 14px/1.4 system-ui, sans-serif;
+    }
+    h2 { margin: 0 0 10px; font-size: 15px; }
+    button {
+      display: block; width: 100%; margin-bottom: 8px; padding: 8px;
+      background: #f2b441; color: #1d1d2b;
+      border: 0; border-radius: 6px; font-weight: 600; cursor: pointer;
+    }
+    button:hover { filter: brightness(1.1); }
+    button.secondary { background: #272739; color: #e8e8f0; border: 1px solid #3a3a52; }
+  </style>
+</head>
+<body>
+  <h2>Combat bar</h2>
+  <button id="show">Show bar</button>
+  <button id="hide" class="secondary">Hide bar</button>
+  <script type="module" src="launcher.js"></script>
+</body>
+</html>

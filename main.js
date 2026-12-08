@@ -1,6 +1,7 @@
 // Combat Hotbar - starter extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
+import { BAR_ID } from "./bar.js";
 
 // Names used to store/share data. Change "com.example" to something unique to you.
 const NS = "com.example.combat";
@@ -9,6 +10,8 @@ const CHAT_CHANNEL = `${NS}/chat`;       // live messages between players
 const ACTIONS_KEY = `${NS}/my-actions`;  // saved on YOUR browser only
 const STATS_KEY = `${NS}/my-stats`;      // saved on YOUR browser only
 const ITEMS_KEY = `${NS}/my-items`;      // saved on YOUR browser only
+const CHAT_KEY = `${NS}/my-chat`;        // last few rolls, so hiding the bar doesn't wipe them
+const CHAT_HISTORY_LIMIT = 40;
 
 const STAT_NAMES = ["STR", "AGI", "GRD", "VIS", "COG", "SKI"];
 
@@ -162,7 +165,7 @@ function setupInitiativeControls() {
 }
 
 // ---------- Chat log ----------
-function addChat(msg) {
+function renderChatMessage(msg) {
   const log = $("chat-log");
   const div = document.createElement("div");
   div.className = "msg";
@@ -197,6 +200,14 @@ function addChat(msg) {
 
   log.append(div);
   log.scrollTop = log.scrollHeight;
+}
+
+// Show a new roll AND remember it (so it's still there if you hide/show the bar)
+function addChat(msg) {
+  renderChatMessage(msg);
+  const history = loadList(CHAT_KEY, []);
+  history.push(msg);
+  save(CHAT_KEY, history.slice(-CHAT_HISTORY_LIMIT));
 }
 
 // ---------- Hotbar ----------
@@ -414,7 +425,11 @@ OBR.onReady(async () => {
   });
 
   // Receive chat messages
+  loadList(CHAT_KEY, []).forEach(renderChatMessage);
   OBR.broadcast.onMessage(CHAT_CHANNEL, (event) => addChat(event.data));
+
+  // The "Hide" button closes the bar; the toolbar icon brings it back
+  $("hide-bar").onclick = () => OBR.popover.close(BAR_ID);
 
   setupTabs();
   setupInitiativeControls();
