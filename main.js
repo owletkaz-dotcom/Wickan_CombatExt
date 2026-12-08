@@ -1,7 +1,7 @@
 // Combat Hotbar - starter extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { BAR_ID } from "./bar.js";
+import { BAR_ID } from "./bar.js?v=4";
 
 // Names used to store/share data. Change "com.example" to something unique to you.
 const NS = "com.example.combat";

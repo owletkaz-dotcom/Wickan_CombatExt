@@ -1,36 +1,38 @@
-// Opens and closes the full-width combat bar along the bottom of the screen.
+// Opens and closes the combat sidebar on the left side of the screen.
 // Shared by background.js (auto-open) and launcher.js (toolbar icon buttons).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
 
 export const BAR_ID = "com.example.combat/bar";
 
-// How tall the bar is, in pixels. Make it bigger or smaller to taste.
-export const BAR_HEIGHT = 320;
+// ----- Size and position (change these to taste, in pixels) -----
+const BAR_WIDTH = 400;     // how wide the sidebar is
+const MARGIN = 8;          // gap from the left edge of the screen
+const TOP_OFFSET = 72;     // keeps the sidebar BELOW Owlbear's top toolbar
+const BOTTOM_OFFSET = 80;  // keeps room for Owlbear's menu button at the bottom left
 
-// The bar is index.html, which sits in the same folder as this file.
-const BAR_URL = new URL("index.html", import.meta.url).href;
+// The sidebar is index.html, which sits in the same folder as this file.
+// The "?v=4" makes browsers fetch the newest copy. Bump it when you update files.
+const BAR_URL = new URL("index.html?v=4", import.meta.url).href;
 
 export async function openBar() {
-  // Measure the screen so the bar can span the whole width and sit at the bottom.
-  let width = window.screen.width;
-  let height = window.screen.height;
+  // Measure the screen so the sidebar fills the height.
+  let height = 640;
   try {
-    width = await OBR.viewport.getWidth();
-    height = await OBR.viewport.getHeight();
+    height = (await OBR.viewport.getHeight()) - TOP_OFFSET - BOTTOM_OFFSET;
   } catch {}
+  height = Math.max(300, height);
 
   await OBR.popover.open({
     id: BAR_ID,
     url: BAR_URL,
-    width,
-    height: BAR_HEIGHT,
+    width: BAR_WIDTH,
+    height,
     anchorReference: "POSITION",
-    anchorPosition: { left: 0, top: height - BAR_HEIGHT },
+    anchorPosition: { left: MARGIN, top: TOP_OFFSET },
     anchorOrigin: { horizontal: "LEFT", vertical: "TOP" },
     transformOrigin: { horizontal: "LEFT", vertical: "TOP" },
-    marginThreshold: 0,   // no gap around the edges
-    hidePaper: true,      // our own page draws the background
-    disableClickAway: true, // clicking the map doesn't close the bar
+    marginThreshold: MARGIN,
+    disableClickAway: true, // clicking the map doesn't close the sidebar
   });
 }
 
