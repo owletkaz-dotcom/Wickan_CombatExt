@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Combat Hotbar</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- INITIATIVE TRACKER -->
+  <section id="initiative">
+    <header>
+      <h2>Initiative</h2>
+      <span id="round">Round 1</span>
+      <button id="next-turn">Next turn ▶</button>
+    </header>
+    <ul id="init-list"></ul>
+    <form id="init-form">
+      <input id="init-name" placeholder="Name" required />
+      <input id="init-value" type="number" placeholder="Init" required />
+      <button type="submit">Add</button>
+      <button type="button" id="init-clear" title="Clear all">Clear</button>
+    </form>
+  </section>
+
+  <!-- CHAT / ROLL LOG -->
+  <section id="chat">
+    <div id="chat-log"></div>
+  </section>
+
+  <!-- ACTION HOTBAR -->
+  <section id="hotbar">
+    <div id="actions"></div>
+    <details>
+      <summary>+ Add action</summary>
+      <form id="action-form">
+        <input id="act-icon" placeholder="Icon (emoji)" maxlength="4" required />
+        <input id="act-name" placeholder="Name (e.g. Sword Slash)" required />
+        <input id="act-formula" placeholder="Dice (e.g. 1d20+5)" required />
+        <input id="act-gif" placeholder="Optional GIF link (https://...)" />
+        <button type="submit">Save action</button>
+      </form>
+    </details>
+  </section>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

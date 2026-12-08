@@ -1,0 +1,12 @@
+{
+  "name": "Combat Hotbar",
+  "version": "0.1.0",
+  "manifest_version": 1,
+  "action": {
+    "title": "Combat",
+    "icon": "icon.svg",
+    "popover": "index.html",
+    "width": 400,
+    "height": 640
+  }
+}
