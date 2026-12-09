@@ -20,7 +20,7 @@
 @media (min-width: 99999px) { /* OFF: change 99999px to 0px to turn ON */
   :root {
     --bg: #1d1d2b;
-    --panel: #272739;
+    --panel: #56395C;
     --line: #3a3a52;
     --text: #e8e8f0;
     --muted: #342C36;
