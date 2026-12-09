@@ -159,3 +159,10 @@ summary { cursor: pointer; color: var(--muted); }
 #item-list .equip-btn.on { background: var(--panel); color: var(--accent); border: 1px solid var(--accent); }
 #item-list .x { background: none; color: var(--muted); padding: 0 6px; }
 .empty { color: var(--muted); font-style: italic; }
+#bar-error { padding: 4px 10px; margin: 0; }
+
+/* ---------- Image icons (when an icon is a picture instead of an emoji) ---------- */
+.icon-img { object-fit: contain; }
+.action .icon-img { width: 36px; height: 36px; margin-bottom: 10px; vertical-align: middle; pointer-events: none; }
+#item-list .icon .icon-img { width: 32px; height: 32px; vertical-align: middle; }
+.msg .what .icon-img { display: inline-block; width: auto; height: 1.3em; margin: 0; vertical-align: middle; }

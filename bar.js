@@ -1,5 +1,5 @@
 // Opens and closes the combat sidebar on the left side of the screen.
-// Shared by background.js (auto-open) and launcher.js (toolbar icon buttons).
+// Shared by background.js (auto-open) and launcher.js (toolbar icon).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
 
 export const BAR_ID = "com.example.combat/bar";
@@ -10,9 +10,13 @@ const MARGIN = 8;          // gap from the left edge of the screen
 const TOP_OFFSET = 72;     // keeps the sidebar BELOW Owlbear's top toolbar
 const BOTTOM_OFFSET = 80;  // keeps room for Owlbear's menu button at the bottom left
 
+// Set to true if your own frame image should replace Owlbear's default panel
+// background (see theme.css). Leave false if you're not using a custom frame.
+const HIDE_PAPER = false;
+
 // The sidebar is index.html, which sits in the same folder as this file.
-// The "?v=4" makes browsers fetch the newest copy. Bump it when you update files.
-const BAR_URL = new URL("index.html?v=4", import.meta.url).href;
+// The "?v=5" makes browsers fetch the newest copy. Bump it when you update files.
+const BAR_URL = new URL("index.html?v=5", import.meta.url).href;
 
 export async function openBar() {
   // Measure the screen so the sidebar fills the height.
@@ -32,6 +36,7 @@ export async function openBar() {
     anchorOrigin: { horizontal: "LEFT", vertical: "TOP" },
     transformOrigin: { horizontal: "LEFT", vertical: "TOP" },
     marginThreshold: MARGIN,
+    hidePaper: HIDE_PAPER,
     disableClickAway: true, // clicking the map doesn't close the sidebar
   });
 }

@@ -10,20 +10,16 @@
       background: #1d1d2b; color: #e8e8f0;
       font: 14px/1.4 system-ui, sans-serif;
     }
-    h2 { margin: 0 0 10px; font-size: 15px; }
-    button {
-      display: block; width: 100%; margin-bottom: 8px; padding: 8px;
-      background: #f2b441; color: #1d1d2b;
-      border: 0; border-radius: 6px; font-weight: 600; cursor: pointer;
-    }
-    button:hover { filter: brightness(1.1); }
-    button.secondary { background: #272739; color: #e8e8f0; border: 1px solid #3a3a52; }
+    p { margin: 0; }
+    .error { color: #ff7a6b; margin-top: 8px; }
+    .error:empty { display: none; }
   </style>
 </head>
 <body>
-  <h2>Combat bar</h2>
-  <button id="show">Show bar</button>
-  <button id="hide" class="secondary">Hide bar</button>
-  <script type="module" src="launcher.js?v=4"></script>
+  <!-- No buttons here on purpose. Clicking the toolbar icon opens this tiny page,
+       which opens the combat bar and then closes itself. -->
+  <p>Opening combat bar…</p>
+  <p id="msg" class="error"></p>
+  <script type="module" src="launcher.js?v=5"></script>
 </body>
 </html>

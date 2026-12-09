@@ -4,7 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Combat Hotbar</title>
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="theme.css?v=5" />
 </head>
 <body>
   <!-- PAGE TABS -->
@@ -12,8 +13,9 @@
     <button data-tab="combat" class="active">Combat</button>
     <button data-tab="sheet">Sheet</button>
     <button data-tab="inventory">Inventory</button>
-    <button id="hide-bar" title="Hide the bar (use the toolbar icon to bring it back)">▼ Hide</button>
+    <button id="hide-bar" title="Hide the bar (click the toolbar icon to bring it back)">▼ Hide</button>
   </nav>
+  <p id="bar-error" class="error"></p>
 
   <!-- PAGE 1: COMBAT -->
   <div id="tab-combat" class="tab active">
@@ -44,7 +46,7 @@
       <details>
         <summary>+ Add action</summary>
         <form id="action-form">
-          <input id="act-icon" placeholder="Icon (emoji)" maxlength="4" required />
+          <input id="act-icon" placeholder="Icon: emoji or image file (sword.png)" required />
           <input id="act-name" placeholder="Name (e.g. Sword Slash)" required />
           <input id="act-formula" placeholder="Dice (e.g. 1d20+5)" required />
           <select id="act-stat">
@@ -79,7 +81,7 @@
     <details>
       <summary>+ Add item</summary>
       <form id="item-form">
-        <input id="item-icon" placeholder="Icon (emoji)" maxlength="4" required />
+        <input id="item-icon" placeholder="Icon: emoji or image file (sword.png)" required />
         <input id="item-name" placeholder="Name (e.g. Iron Sword)" required />
         <input id="item-formula" placeholder="Dice (e.g. 1d6)" required />
         <select id="item-stat">
@@ -98,6 +100,6 @@
     </details>
   </div>
 
-  <script type="module" src="main.js?v=4"></script>
+  <script type="module" src="main.js?v=5"></script>
 </body>
 </html>

@@ -1,0 +1,110 @@
+/* =====================================================================
+   THEME FILE - the one place to restyle the bar with your own art.
+
+   HOW IT WORKS
+   - Every section below is switched OFF. Each one starts with a line like
+         @media (min-width: 99999px) {
+   - To switch a section ON, change 99999px to 0px on that line, then save.
+     (Change it back to 99999px to switch it off again.)
+   - Image files go in the SAME folder as this file (the main folder of your
+     repo, next to index.html). Use names with no spaces, e.g. frame.png.
+   - Use PNG or WebP if parts of the picture need to be see-through.
+     GIFs also work.
+   ===================================================================== */
+
+
+/* ---------------------------------------------------------------------
+   1. COLORS - quick recolor without any images.
+   Change the hex codes. --accent is the gold used for buttons/highlights.
+   --------------------------------------------------------------------- */
+@media (min-width: 99999px) { /* OFF: change 99999px to 0px to turn ON */
+  :root {
+    --bg: #1d1d2b;
+    --panel: #272739;
+    --line: #3a3a52;
+    --text: #e8e8f0;
+    --muted: #9a9ab5;
+    --accent: #f2b441;
+  }
+}
+
+
+/* ---------------------------------------------------------------------
+   2. UI FRAME - your frame image around the whole bar.
+   This uses "9-slice" stretching: the 4 corners stay sharp and the edges
+   stretch. Set the number 24 to how many pixels deep the border art is in
+   YOUR image (measured in from each edge), and keep both 24s the same.
+   Remove the word "fill" if the middle of your image should stay empty.
+   --------------------------------------------------------------------- */
+@media (min-width: 99999px) { /* OFF: change 99999px to 0px to turn ON */
+  body {
+    background: transparent;
+    border: 24px solid transparent;
+    border-image: url("frame.png") 24 fill / 24px stretch;
+  }
+}
+
+
+/* ---------------------------------------------------------------------
+   3. HOTBAR BUTTONS - the square action icons.
+   button.png is the normal look. The hover and pressed pictures are
+   optional: delete those two rules if you only have one image.
+   --------------------------------------------------------------------- */
+@media (min-width: 99999px) { /* OFF: change 99999px to 0px to turn ON */
+  .action {
+    background: url("button.png") center / 100% 100% no-repeat;
+    border: 0;
+  }
+  .action:hover  { background-image: url("button-hover.png"); }
+  .action:active { background-image: url("button-pressed.png"); }
+  .action.item   { filter: drop-shadow(0 0 4px var(--accent)); }
+}
+
+
+/* ---------------------------------------------------------------------
+   4. OTHER BUTTONS - Next turn, Add, Save, Equip, and the Hide button.
+   Delete any rule you don't want.
+   --------------------------------------------------------------------- */
+@media (min-width: 99999px) { /* OFF: change 99999px to 0px to turn ON */
+  #next-turn,
+  #init-form button,
+  #action-form button,
+  #item-form button,
+  .equip-btn {
+    background: url("button-wide.png") center / 100% 100% no-repeat;
+    color: #ffffff;
+    border: 0;
+  }
+
+  #hide-bar {
+    background: url("hide-button.png") center / 100% 100% no-repeat;
+    color: transparent; /* hides the word "Hide" because your art has its own */
+    border: 0;
+    width: 70px;
+    height: 28px;
+  }
+}
+
+
+/* ---------------------------------------------------------------------
+   5. FONT - use your own font file (put it next to this file).
+   --------------------------------------------------------------------- */
+@media (min-width: 99999px) { /* OFF: change 99999px to 0px to turn ON */
+  @font-face {
+    font-family: "MyFont";
+    src: url("myfont.ttf");
+  }
+  body { font-family: "MyFont", system-ui, sans-serif; }
+}
+
+
+/* ---------------------------------------------------------------------
+   6. SEE-THROUGH MODE - for frames with rounded or ragged edges.
+   Owlbear normally draws its own rounded panel behind the bar. To let your
+   frame be the only thing visible, switch this ON and ALSO open bar.js and
+   change HIDE_PAPER from false to true. (Untested in Owlbear - if the
+   background turns solid black or white, switch both back off.)
+   --------------------------------------------------------------------- */
+@media (min-width: 99999px) { /* OFF: change 99999px to 0px to turn ON */
+  html, body { background: transparent; }
+}

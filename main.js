@@ -1,7 +1,23 @@
 // Combat Hotbar - starter extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { BAR_ID } from "./bar.js?v=4";
+import { BAR_ID } from "./bar.js?v=5";
+
+// ---------- Hide button ----------
+// Set up first and on its own, so nothing else in this file can stop it working.
+// If Owlbear refuses to close the bar, the reason is shown under the tabs.
+OBR.onReady(() => {
+  const hideButton = document.getElementById("hide-bar");
+  const errorBox = document.getElementById("bar-error");
+  hideButton.onclick = async () => {
+    errorBox.textContent = "";
+    try {
+      await OBR.popover.close(BAR_ID);
+    } catch (e) {
+      errorBox.textContent = "Couldn't hide the bar: " + (e && e.message ? e.message : e);
+    }
+  };
+});
 
 // Names used to store/share data. Change "com.example" to something unique to you.
 const NS = "com.example.combat";
@@ -71,6 +87,22 @@ function showError(id, text) {
   $(id).textContent = text;
 }
 
+// An icon can be an emoji (⚔️) OR an image: a file in your repo (sword.png)
+// or an https:// link. Anything else is shown as plain text.
+const IMAGE_RE = /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i;
+function makeIcon(icon) {
+  const text = String(icon || "").trim();
+  const isImage =
+    IMAGE_RE.test(text) &&
+    (text.startsWith("https://") || (!text.includes(":") && !text.startsWith("//")));
+  if (!isImage) return document.createTextNode(text);
+  const img = document.createElement("img");
+  img.className = "icon-img";
+  img.alt = "";
+  img.src = text; // file names load from the same folder as index.html
+  return img;
+}
+
 // ---------- Dice ----------
 // Understands things like: d20, 2d6, 1d20+5, 3d8-2
 function rollDice(formula) {
@@ -88,7 +120,8 @@ function rollDice(formula) {
 
 // ---------- Page tabs ----------
 function setupTabs() {
-  const buttons = document.querySelectorAll("#tabs button");
+  // Only the three page tabs (they have data-tab). The Hide button must be left alone.
+  const buttons = document.querySelectorAll("#tabs button[data-tab]");
   buttons.forEach((btn) => {
     btn.onclick = () => {
       buttons.forEach((b) => b.classList.toggle("active", b === btn));
@@ -176,7 +209,7 @@ function renderChatMessage(msg) {
 
   const what = document.createElement("div");
   what.className = "what";
-  what.textContent = `${msg.icon} ${msg.label}`;
+  what.append(makeIcon(msg.icon), ` ${msg.label}`);
 
   const total = document.createElement("div");
   total.className = "total";
@@ -224,7 +257,7 @@ function renderActions() {
     btn.className = a.fromItem ? "action item" : "action";
     const bonus = a.stat ? ` + ${a.stat}` : "";
     btn.title = `${a.name} (${a.formula}${bonus})`;
-    btn.textContent = a.icon;
+    btn.append(makeIcon(a.icon));
 
     const label = document.createElement("small");
     label.textContent = a.name;
@@ -348,7 +381,7 @@ function renderInventory() {
 
     const icon = document.createElement("span");
     icon.className = "icon";
-    icon.textContent = it.icon;
+    icon.append(makeIcon(it.icon));
 
     const info = document.createElement("div");
     info.className = "info";
@@ -427,9 +460,6 @@ OBR.onReady(async () => {
   // Receive chat messages
   loadList(CHAT_KEY, []).forEach(renderChatMessage);
   OBR.broadcast.onMessage(CHAT_CHANNEL, (event) => addChat(event.data));
-
-  // The "Hide" button closes the bar; the toolbar icon brings it back
-  $("hide-bar").onclick = () => OBR.popover.close(BAR_ID);
 
   setupTabs();
   setupInitiativeControls();
