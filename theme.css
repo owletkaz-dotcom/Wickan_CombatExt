@@ -62,26 +62,19 @@
 
 
 /* ---------------------------------------------------------------------
-   4. OTHER BUTTONS - Next turn, Add, Save, Equip, and the Hide button.
+   4. OTHER BUTTONS - Next turn, Add, Save and Equip.
    Delete any rule you don't want.
    --------------------------------------------------------------------- */
 @media (min-width: 99999px) { /* OFF: change 99999px to 0px to turn ON */
   #next-turn,
   #init-form button,
+  .init-actions button,
   #action-form button,
   #item-form button,
   .equip-btn {
     background: url("button-wide.png") center / 100% 100% no-repeat;
     color: #ffffff;
     border: 0;
-  }
-
-  #hide-bar {
-    background: url("hide-button.png") center / 100% 100% no-repeat;
-    color: transparent; /* hides the word "Hide" because your art has its own */
-    border: 0;
-    width: 70px;
-    height: 28px;
   }
 }
 

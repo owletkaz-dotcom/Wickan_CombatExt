@@ -1,22 +1,15 @@
 // Combat Hotbar - starter extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { BAR_ID } from "./bar.js?v=5";
+import { PING, PONG } from "./bar.js?v=6";
 
-// ---------- Hide button ----------
+// ---------- "Are you open?" answer ----------
+// The toolbar (sword) icon asks this to decide whether to show or hide the bar.
 // Set up first and on its own, so nothing else in this file can stop it working.
-// If Owlbear refuses to close the bar, the reason is shown under the tabs.
 OBR.onReady(() => {
-  const hideButton = document.getElementById("hide-bar");
-  const errorBox = document.getElementById("bar-error");
-  hideButton.onclick = async () => {
-    errorBox.textContent = "";
-    try {
-      await OBR.popover.close(BAR_ID);
-    } catch (e) {
-      errorBox.textContent = "Couldn't hide the bar: " + (e && e.message ? e.message : e);
-    }
-  };
+  OBR.broadcast.onMessage(PING, () => {
+    OBR.broadcast.sendMessage(PONG, "pong", { destination: "LOCAL" });
+  });
 });
 
 // Names used to store/share data. Change "com.example" to something unique to you.
@@ -57,7 +50,7 @@ const DEFAULT_ITEMS = [
 ];
 
 // ---------- State ----------
-let initiative = { round: 1, turn: 0, list: [] }; // list = [{ id, name, value }]
+let initiative = { round: 1, turn: 0, list: [] }; // list = [{ id, name, value, tokenId? }]
 let myActions = loadList(ACTIONS_KEY, DEFAULT_ACTIONS);
 let items = loadList(ITEMS_KEY, DEFAULT_ITEMS);
 let stats = loadStats();
@@ -137,49 +130,80 @@ async function saveInitiative() {
   await OBR.room.setMetadata({ [INIT_KEY]: initiative });
 }
 
+// The list of portraits itself lives in the narrow strip (initiative.js).
+// Here we only show the round and whose turn it is.
 function renderInitiative() {
   $("round").textContent = `Round ${initiative.round}`;
-  const ul = $("init-list");
-  ul.innerHTML = "";
-  initiative.list.forEach((c, i) => {
-    const li = document.createElement("li");
-    if (i === initiative.turn) li.className = "active";
+  const current = initiative.list[initiative.turn];
+  $("turn-line").textContent = current
+    ? `Turn: ${current.name} (${current.value})`
+    : "No one in the initiative yet.";
+}
 
-    const num = document.createElement("span");
-    num.className = "num";
-    num.textContent = c.value;
+// Add people, keep the list sorted (highest first) and keep the same person's turn
+function addEntries(entries) {
+  const activeId = initiative.list[initiative.turn] && initiative.list[initiative.turn].id;
+  initiative.list.push(...entries);
+  initiative.list.sort((a, b) => b.value - a.value);
+  if (activeId) {
+    const i = initiative.list.findIndex((e) => e.id === activeId);
+    initiative.turn = i >= 0 ? i : 0;
+  }
+  return saveInitiative();
+}
 
-    const name = document.createElement("span");
-    name.className = "name";
-    name.textContent = c.name;
-
-    const x = document.createElement("button");
-    x.className = "x";
-    x.textContent = "✕";
-    x.title = "Remove";
-    x.onclick = () => {
-      initiative.list = initiative.list.filter((o) => o.id !== c.id);
-      if (initiative.turn >= initiative.list.length) initiative.turn = 0;
-      saveInitiative();
-    };
-
-    li.append(num, name, x);
-    ul.append(li);
-  });
+// Adds whatever tokens you have selected on the map.
+// Init box filled in = that number for all of them. Empty = roll 1d20 for each.
+async function addSelectedTokens() {
+  showError("init-error", "");
+  try {
+    const selection = await OBR.player.getSelection();
+    if (!selection || selection.length === 0) {
+      showError("init-error", "Select one or more tokens on the map first.");
+      return;
+    }
+    const found = await OBR.scene.items.getItems(selection);
+    const tokens = found.filter((i) => i.type === "IMAGE");
+    if (tokens.length === 0) {
+      showError("init-error", "That selection has no tokens (pictures) in it.");
+      return;
+    }
+    const already = new Set(initiative.list.map((e) => e.tokenId).filter(Boolean));
+    const fresh = tokens.filter((t) => !already.has(t.id));
+    if (fresh.length === 0) {
+      showError("init-error", "Those tokens are already in the initiative.");
+      return;
+    }
+    const typed = $("init-value").value.trim();
+    await addEntries(
+      fresh.map((t) => ({
+        id: crypto.randomUUID(),
+        tokenId: t.id,
+        name: (t.text && t.text.plainText && t.text.plainText.trim()) || t.name || "Token",
+        value: typed !== "" ? Number(typed) : rollDice("1d20").total,
+      }))
+    );
+    $("init-value").value = "";
+  } catch (e) {
+    showError("init-error", "Couldn't read the map: " + (e && e.message ? e.message : e));
+  }
 }
 
 function setupInitiativeControls() {
   $("init-form").onsubmit = (e) => {
     e.preventDefault();
-    initiative.list.push({
-      id: crypto.randomUUID(),
-      name: $("init-name").value.trim(),
-      value: Number($("init-value").value),
-    });
-    initiative.list.sort((a, b) => b.value - a.value); // highest first
+    showError("init-error", "");
+    addEntries([
+      {
+        id: crypto.randomUUID(),
+        name: $("init-name").value.trim(),
+        value: Number($("init-value").value),
+      },
+    ]);
     $("init-form").reset();
-    saveInitiative();
   };
+
+  $("init-tokens").onclick = addSelectedTokens;
 
   $("next-turn").onclick = () => {
     if (initiative.list.length === 0) return;

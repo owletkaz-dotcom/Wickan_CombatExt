@@ -57,15 +57,12 @@ input, select {
   border-bottom: 2px solid transparent;
 }
 #tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
-#tabs #hide-bar {
+#tabs #version {
   margin-left: auto;
   align-self: center;
-  background: var(--panel);
   color: var(--muted);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 3px 10px;
-  font-size: 12px;
+  font-size: 11px;
+  padding-right: 4px;
 }
 
 .tab { display: none; flex: 1; min-height: 0; flex-direction: column; }
@@ -77,20 +74,15 @@ header { display: flex; align-items: center; gap: 8px; }
 header h2 { margin: 0; flex: 1; }
 #round { color: var(--muted); }
 
-#init-list { list-style: none; margin: 8px 0; padding: 0; max-height: 200px; overflow-y: auto; }
-#init-list li {
-  display: flex; align-items: center; gap: 8px;
-  padding: 4px 8px; border-radius: 6px; background: var(--panel); margin-bottom: 4px;
-  border: 2px solid transparent;
-}
-#init-list li.active { border-color: var(--accent); }
-#init-list .num { width: 28px; text-align: center; font-weight: 700; color: var(--accent); }
-#init-list .name { flex: 1; }
-#init-list .x { background: none; color: var(--muted); padding: 0 6px; }
+#turn-line { margin: 6px 0; }
 
 #init-form { display: flex; gap: 6px; }
 #init-form #init-name { flex: 1; }
 #init-form #init-value { width: 60px; }
+
+.init-actions { display: flex; gap: 6px; margin-top: 6px; }
+.init-actions #init-tokens { flex: 1; }
+#init-error { margin-top: 4px; }
 
 /* ---------- Chat ---------- */
 #chat { flex: 1; min-height: 0; overflow: hidden; display: flex; }
@@ -159,7 +151,6 @@ summary { cursor: pointer; color: var(--muted); }
 #item-list .equip-btn.on { background: var(--panel); color: var(--accent); border: 1px solid var(--accent); }
 #item-list .x { background: none; color: var(--muted); padding: 0 6px; }
 .empty { color: var(--muted); font-style: italic; }
-#bar-error { padding: 4px 10px; margin: 0; }
 
 /* ---------- Image icons (when an icon is a picture instead of an emoji) ---------- */
 .icon-img { object-fit: contain; }
