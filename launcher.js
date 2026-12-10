@@ -3,6 +3,7 @@
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
 import { toggleAll, isBarOpen } from "./bar.js?v=8";
 
+window.__stage = "launcher.js started but Owlbear never said ready";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const say = (text) => {
   document.getElementById("status").textContent = "";
@@ -10,6 +11,7 @@ const say = (text) => {
 };
 
 OBR.onReady(async () => {
+  window.__stage = "Owlbear ready";
   document.getElementById("status").textContent = isBarOpen() ? "Hiding…" : "Showing…";
   try {
     await toggleAll();

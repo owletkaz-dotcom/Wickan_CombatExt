@@ -21,6 +21,15 @@
        It always loads the newest launcher.js. -->
   <p id="status">…</p>
   <p id="msg" class="error"></p>
-  <script type="module">import("./launcher.js?t=" + Date.now()).catch((e) => { document.getElementById("status").textContent = ""; document.getElementById("msg").textContent = "Failed to load: " + e; });</script>
+  <script>
+    // Watchdog: if nothing has happened after 4 seconds, say how far we got.
+    window.addEventListener("error", function (e) { document.getElementById("msg").textContent = "Error: " + e.message; });
+    window.addEventListener("unhandledrejection", function (e) { document.getElementById("msg").textContent = "Error: " + (e.reason && e.reason.message || e.reason); });
+    setTimeout(function () {
+      var s = document.getElementById("status");
+      if (s.textContent === "\u2026") { s.textContent = ""; document.getElementById("msg").textContent = "Stuck: " + (window.__stage || "launcher.js did not start") + ". Please tell Claude this message."; }
+    }, 4000);
+  </script>
+  <script type="module" src="launcher.js?v=8"></script>
 </body>
 </html>
