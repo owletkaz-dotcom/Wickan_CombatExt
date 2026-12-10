@@ -1,34 +1,22 @@
 // Combat Hotbar - starter extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { CMD_KEY, STATE_KEY } from "./bar.js?v=7";
+import { isStripWanted, setStripWanted } from "./bar.js?v=8";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
-// The button asks the background page to show/hide the sidebar, and its label
-// follows whatever the background page reports back.
-OBR.onReady(async () => {
+OBR.onReady(() => {
   const button = document.getElementById("toggle-strip");
-  const showState = (stripShown) => {
-    button.textContent = stripShown ? "◀ Initiative" : "▶ Initiative";
-    button.classList.toggle("on", stripShown);
+  const showState = () => {
+    const on = isStripWanted();
+    button.textContent = on ? "◀ Initiative" : "▶ Initiative";
+    button.classList.toggle("on", on);
   };
-
-  button.onclick = () => {
-    OBR.player.setMetadata({
-      [CMD_KEY]: { action: "toggle-strip", nonce: `${Date.now()}-${Math.random()}` },
-    });
+  button.onclick = async () => {
+    await setStripWanted(!isStripWanted());
+    showState();
   };
-
-  showState(true);
-  try {
-    const mine = await OBR.player.getMetadata();
-    if (mine[STATE_KEY]) showState(!!mine[STATE_KEY].strip);
-  } catch {}
-  OBR.player.onChange((player) => {
-    const state = player.metadata && player.metadata[STATE_KEY];
-    if (state) showState(!!state.strip);
-  });
+  showState();
 });
 
 // Names used to store/share data. Change "com.example" to something unique to you.

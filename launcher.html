@@ -21,6 +21,6 @@
        It always loads the newest launcher.js. -->
   <p id="status">…</p>
   <p id="msg" class="error"></p>
-  <script type="module">import("./launcher.js?t=" + Date.now());</script>
+  <script type="module">import("./launcher.js?t=" + Date.now()).catch((e) => { document.getElementById("status").textContent = ""; document.getElementById("msg").textContent = "Failed to load: " + e; });</script>
 </body>
 </html>

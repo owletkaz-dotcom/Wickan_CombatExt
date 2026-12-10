@@ -7,6 +7,6 @@
 <body>
   <!-- Invisible page. It always loads the newest background.js, so future updates
        never get stuck behind an old cached copy. -->
-  <script type="module">import("./background.js?t=" + Date.now());</script>
+  <script type="module">import("./background.js?t=" + Date.now()).catch((e) => console.error(e));</script>
 </body>
 </html>

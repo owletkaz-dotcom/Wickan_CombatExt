@@ -27,7 +27,7 @@ const BOTTOM_OFFSET = 80;  // keeps room for Owlbear's menu button at the bottom
 const HIDE_PAPER = false;
 
 // These pages sit in the same folder as this file. "?t=" makes the page itself
-// always load fresh. (The scripts inside them use ?v=7: bump it when you update files.)
+// always load fresh. (The scripts inside them use ?v=8: bump it when you update files.)
 const stamp = () => Date.now();
 const BAR_URL = () => new URL(`index.html?t=${stamp()}`, import.meta.url).href;
 const STRIP_URL = () => new URL(`initiative.html?t=${stamp()}`, import.meta.url).href;
@@ -78,4 +78,47 @@ export async function closeMain() {
 
 export async function closeStrip() {
   await OBR.popover.close(STRIP_ID);
+}
+
+// ----- Show / hide, shared by the sword icon, the background page and the bar -----
+// Every page of this extension lives on the same website, so they can share a small
+// note in the browser's own storage ("is the bar showing?", "do I want the strip?").
+// That way each page can show/hide things directly, with no messages between pages.
+const OPEN_FLAG = "com.example.combat/bar-open";
+const STRIP_FLAG = "com.example.combat/strip-wanted";
+
+function readFlag(key, fallback) {
+  try {
+    const v = localStorage.getItem(key);
+    return v === null ? fallback : v === "true";
+  } catch { return fallback; }
+}
+function writeFlag(key, value) {
+  try { localStorage.setItem(key, String(value)); } catch {}
+}
+
+export const isBarOpen = () => readFlag(OPEN_FLAG, false);
+export const isStripWanted = () => readFlag(STRIP_FLAG, true);
+
+export async function showAll() {
+  await openMain();
+  writeFlag(OPEN_FLAG, true);
+  if (isStripWanted()) await openStrip();
+}
+
+export async function hideAll() {
+  await Promise.allSettled([closeMain(), closeStrip()]);
+  writeFlag(OPEN_FLAG, false);
+}
+
+export async function toggleAll() {
+  if (isBarOpen()) await hideAll();
+  else await showAll();
+}
+
+export async function setStripWanted(on) {
+  writeFlag(STRIP_FLAG, on);
+  if (!isBarOpen()) return;
+  if (on) await openStrip();
+  else await closeStrip();
 }

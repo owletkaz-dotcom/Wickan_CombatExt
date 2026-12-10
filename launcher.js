@@ -1,7 +1,7 @@
-// Clicking the toolbar (sword) icon runs this: ask the background page to show the bar
-// if it's hidden, or hide it if it's showing, then close this tiny popup.
+// Clicking the toolbar (sword) icon runs this: show the bar if it's hidden, hide it if
+// it's showing, then close this tiny popup.
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { CMD_KEY, STATE_KEY } from "./bar.js?v=7";
+import { toggleAll, isBarOpen } from "./bar.js?v=8";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const say = (text) => {
@@ -10,37 +10,18 @@ const say = (text) => {
 };
 
 OBR.onReady(async () => {
-  const nonce = `${Date.now()}-${Math.random()}`;
-  let reply = null;
-
-  const stopListening = OBR.player.onChange((player) => {
-    const state = player.metadata && player.metadata[STATE_KEY];
-    if (state && state.ack === nonce) reply = state;
-  });
-
+  document.getElementById("status").textContent = isBarOpen() ? "Hiding…" : "Showing…";
   try {
-    await OBR.player.setMetadata({ [CMD_KEY]: { action: "toggle-bar", nonce } });
+    await toggleAll();
   } catch (e) {
-    say("Couldn't send the request: " + (e && e.message ? e.message : e));
-    return;
-  }
-
-  // Wait up to 3 seconds for the background page to answer
-  for (let i = 0; i < 30 && !reply; i++) await sleep(100);
-  try { stopListening && stopListening(); } catch {}
-
-  if (!reply) {
-    say("The background page didn't answer. Refresh the room (F5), then click the icon again.");
+    say("Owlbear said: " + (e && e.message ? e.message : e));
     return; // leave this popup open so the message can be read
   }
-  if (reply.error) {
-    say("Owlbear said: " + reply.error);
-    return;
-  }
-
-  // All done: close this popup (a few tries, in case the first is too early)
+  // Close this popup (a few tries, in case the first is too early)
+  let closed = false;
   for (const wait of [0, 250, 800]) {
     await sleep(wait);
-    try { await OBR.action.close(); } catch {}
+    try { await OBR.action.close(); closed = true; } catch (e) { say("Couldn't close: " + (e && e.message ? e.message : e)); }
   }
+  if (!closed) return;
 });
