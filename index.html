@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Combat Hotbar</title>
-  <link rel="stylesheet" href="style.css?v=8" />
-  <link rel="stylesheet" href="theme.css?v=8" />
+  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="theme.css?v=9" />
 </head>
 <body class="bar-page">
   <!-- PAGE TABS -->
@@ -14,7 +14,7 @@
     <button data-tab="sheet">Sheet</button>
     <button data-tab="inventory">Inventory</button>
     <button id="toggle-strip" class="tab-tool" title="Show or hide the initiative sidebar">◀ Initiative</button>
-    <span id="version" title="Version of these files. Click the toolbar (sword) icon to hide or show the whole bar.">v8</span>
+    <span id="version" title="Version of these files. Click the toolbar (sword) icon to hide or show the whole bar.">v9</span>
   </nav>
 
   <!-- PAGE 1: COMBAT -->
@@ -29,6 +29,7 @@
       <p id="turn-line" class="hint"></p>
       <div class="init-actions">
         <button type="button" id="init-tokens" title="Select tokens on the map first. Each one rolls 1d20 for initiative.">＋ Add selected tokens</button>
+        <input type="text" id="init-number" inputmode="numeric" maxlength="3" placeholder="#" title="Initiative number. Leave empty to roll 1d20. Type a number, then press Add selected tokens, to set it yourself." />
         <button type="button" id="init-clear" title="Clear all">Clear</button>
       </div>
       <p id="init-error" class="error"></p>
@@ -99,6 +100,6 @@
     </details>
   </div>
 
-  <script type="module" src="main.js?v=8"></script>
+  <script type="module" src="main.js?v=9"></script>
 </body>
 </html>

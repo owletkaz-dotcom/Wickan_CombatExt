@@ -27,7 +27,7 @@ const BOTTOM_OFFSET = 80;  // keeps room for Owlbear's menu button at the bottom
 const HIDE_PAPER = false;
 
 // These pages sit in the same folder as this file. "?t=" makes the page itself
-// always load fresh. (The scripts inside them use ?v=8: bump it when you update files.)
+// always load fresh. (The scripts inside them use ?v=9: bump it when you update files.)
 const stamp = () => Date.now();
 const BAR_URL = () => new URL(`index.html?t=${stamp()}`, import.meta.url).href;
 const STRIP_URL = () => new URL(`initiative.html?t=${stamp()}`, import.meta.url).href;
@@ -121,4 +121,18 @@ export async function setStripWanted(on) {
   if (!isBarOpen()) return;
   if (on) await openStrip();
   else await closeStrip();
+}
+
+// ----- Backup line between this extension's pages -----
+// Pages on the same website can talk to each other directly with a BroadcastChannel.
+// The sword icon uses it to tell the background page and the bar to hide or show.
+const CHANNEL = "com.example.combat/toggle";
+export function announce(cmd) {
+  try { const c = new BroadcastChannel(CHANNEL); c.postMessage({ cmd }); setTimeout(() => c.close(), 500); } catch {}
+}
+export function listenForToggle(onCmd) {
+  try {
+    const c = new BroadcastChannel(CHANNEL);
+    c.onmessage = (ev) => onCmd(ev.data && ev.data.cmd);
+  } catch {}
 }

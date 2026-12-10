@@ -1,7 +1,7 @@
 // Combat Hotbar - starter extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { isStripWanted, setStripWanted } from "./bar.js?v=8";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle } from "./bar.js?v=9";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -9,6 +9,8 @@ OBR.onReady(() => {
   const button = document.getElementById("toggle-strip");
   const showState = () => {
     const on = isStripWanted();
+    const section = document.getElementById("initiative");
+    if (section) section.hidden = !on; // hides the turn line, Add/Clear buttons and number box too
     button.textContent = on ? "◀ Initiative" : "▶ Initiative";
     button.classList.toggle("on", on);
   };
@@ -17,6 +19,8 @@ OBR.onReady(() => {
     showState();
   };
   showState();
+  // Backup for the sword icon: the bar can close itself (and the strip) too
+  listenForToggle((cmd) => { if (cmd === "hide") hideAll().catch(() => {}); });
 });
 
 // Names used to store/share data. Change "com.example" to something unique to you.
@@ -175,20 +179,32 @@ async function addSelectedTokens() {
       showError("init-error", "That selection has no tokens (pictures) in it.");
       return;
     }
-    const already = new Set(initiative.list.map((e) => e.tokenId).filter(Boolean));
-    const fresh = tokens.filter((t) => !already.has(t.id));
-    if (fresh.length === 0) {
-      showError("init-error", "Those tokens are already in the initiative.");
+    // Optional: a number typed in the small box is used instead of rolling 1d20
+    const box = $("init-number");
+    const typed = box.value.trim();
+    const manual = typed === "" ? null : Number(typed);
+    if (manual !== null && !Number.isFinite(manual)) {
+      showError("init-error", "Type a number in the small box (or leave it empty to roll 1d20).");
       return;
     }
+    const byToken = new Map(initiative.list.filter((e) => e.tokenId).map((e) => [e.tokenId, e]));
+    const fresh = tokens.filter((t) => !byToken.has(t.id));
+    const existing = tokens.filter((t) => byToken.has(t.id));
+    if (fresh.length === 0 && (manual === null || existing.length === 0)) {
+      showError("init-error", "Those tokens are already in the initiative. Type a number in the small box to change their value.");
+      return;
+    }
+    // A typed number also updates tokens that are already in the list
+    if (manual !== null) existing.forEach((t) => { byToken.get(t.id).value = manual; });
     await addEntries(
       fresh.map((t) => ({
         id: crypto.randomUUID(),
         tokenId: t.id,
         name: (t.text && t.text.plainText && t.text.plainText.trim()) || t.name || "Token",
-        value: rollDice("1d20").total,
+        value: manual !== null ? manual : rollDice("1d20").total,
       }))
     );
+    box.value = "";
   } catch (e) {
     showError("init-error", "Couldn't read the map: " + (e && e.message ? e.message : e));
   }

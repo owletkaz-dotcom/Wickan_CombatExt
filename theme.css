@@ -42,7 +42,7 @@
      Shown after the version number in the bar's top-right corner (for example
      "v7 / brown 1"). Change the words each time you edit this file: when you
      see the new words in Owlbear, you know your upload has arrived. */
-  --theme-label: " / brown 1";
+  --theme-label: "";
 }
 
 

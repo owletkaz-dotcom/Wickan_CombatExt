@@ -2,8 +2,10 @@
 // Its only job now: open the combat bar (and the initiative strip) when you arrive.
 // The sword icon and the bar's own button show/hide things directly (see bar.js).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { showAll } from "./bar.js?v=8";
+import { showAll, hideAll, listenForToggle } from "./bar.js?v=9";
 
 OBR.onReady(async () => {
   try { await showAll(); } catch {}
+  // Backup: the sword icon also asks us directly, so we close/open what we opened
+  listenForToggle((cmd) => { if (cmd === "hide") hideAll().catch(() => {}); if (cmd === "show") showAll().catch(() => {}); });
 });

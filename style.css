@@ -90,6 +90,8 @@ header h2 { margin: 0; flex: 1; }
 
 .init-actions { display: flex; gap: 6px; margin-top: 6px; }
 .init-actions #init-tokens { flex: 1; }
+.init-actions #init-number { width: 44px; flex: 0 0 44px; text-align: center; padding: 6px 2px; }
+#initiative[hidden] { display: none; }
 #init-error { margin-top: 4px; }
 
 /* ---------- Chat ---------- */
