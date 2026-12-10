@@ -1,11 +1,4 @@
-:root {
-  --bg: #1d1d2b;
-  --panel: #454545;
-  --line: #3a3a52;
-  --text: #e8e8f0;
-  --muted: #56395C;
-  --accent: #342C36;
-}
+/* Colors live in colors.css (loaded before this file). */
 
 * { box-sizing: border-box; }
 
@@ -25,7 +18,7 @@ section { padding: 8px 10px; border-bottom: 1px solid var(--line); }
 
 button {
   background: var(--accent);
-  color: #1d1d2b;
+  color: var(--on-accent);
   border: 0;
   border-radius: 6px;
   padding: 5px 10px;
@@ -53,15 +46,34 @@ input, select {
   background: none;
   color: var(--muted);
   border-radius: 6px 6px 0 0;
-  padding: 6px 12px;
+  padding: 6px 9px;
   border-bottom: 2px solid transparent;
 }
 #tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
+/* The initiative sidebar show/hide button, sitting right after the tabs */
+#tabs .tab-tool {
+  align-self: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-left: 4px;
+  padding: 3px 10px;
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+}
+#tabs .tab-tool.on { color: var(--accent-light); border-color: var(--accent); }
+#tabs #version::after { content: var(--theme-label, ""); }
 #tabs #version {
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin-left: auto;
   align-self: center;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10px;
   padding-right: 4px;
 }
 
@@ -76,10 +88,6 @@ header h2 { margin: 0; flex: 1; }
 
 #turn-line { margin: 6px 0; }
 
-#init-form { display: flex; gap: 6px; }
-#init-form #init-name { flex: 1; }
-#init-form #init-value { width: 60px; }
-
 .init-actions { display: flex; gap: 6px; margin-top: 6px; }
 .init-actions #init-tokens { flex: 1; }
 #init-error { margin-top: 4px; }
@@ -91,7 +99,7 @@ header h2 { margin: 0; flex: 1; }
 .msg .who { color: var(--muted); font-size: 12px; }
 .msg .what { font-weight: 600; }
 .msg .detail { color: var(--muted); font-size: 12px; }
-.msg .total { font-size: 26px; font-weight: 800; color: var(--accent); }
+.msg .total { font-size: 26px; font-weight: 800; color: var(--accent-light); }
 .msg img { max-width: 100%; max-height: 160px; border-radius: 6px; margin-top: 4px; display: block; }
 
 /* ---------- Hotbar ---------- */

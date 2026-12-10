@@ -4,16 +4,17 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Combat Hotbar</title>
-  <link rel="stylesheet" href="style.css?v=6" />
-  <link rel="stylesheet" href="theme.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="theme.css?v=7" />
 </head>
-<body>
+<body class="bar-page">
   <!-- PAGE TABS -->
   <nav id="tabs">
     <button data-tab="combat" class="active">Combat</button>
     <button data-tab="sheet">Sheet</button>
     <button data-tab="inventory">Inventory</button>
-    <span id="version" title="Version of these files. Click the toolbar (sword) icon to hide or show the bar.">v6</span>
+    <button id="toggle-strip" class="tab-tool" title="Show or hide the initiative sidebar">◀ Initiative</button>
+    <span id="version" title="Version of these files. Click the toolbar (sword) icon to hide or show the whole bar.">v7</span>
   </nav>
 
   <!-- PAGE 1: COMBAT -->
@@ -26,13 +27,8 @@
         <button id="next-turn">Next turn ▶</button>
       </header>
       <p id="turn-line" class="hint"></p>
-      <form id="init-form">
-        <input id="init-name" placeholder="Name" required />
-        <input id="init-value" type="number" placeholder="Init" required />
-        <button type="submit">Add</button>
-      </form>
       <div class="init-actions">
-        <button type="button" id="init-tokens" title="Select tokens on the map first. Leave Init empty to roll 1d20 for each one.">＋ Add selected tokens</button>
+        <button type="button" id="init-tokens" title="Select tokens on the map first. Each one rolls 1d20 for initiative.">＋ Add selected tokens</button>
         <button type="button" id="init-clear" title="Clear all">Clear</button>
       </div>
       <p id="init-error" class="error"></p>
@@ -103,6 +99,6 @@
     </details>
   </div>
 
-  <script type="module" src="main.js?v=6"></script>
+  <script type="module" src="main.js?v=7"></script>
 </body>
 </html>

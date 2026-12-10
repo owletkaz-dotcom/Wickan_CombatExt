@@ -1,14 +1,33 @@
 // Combat Hotbar - starter extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { PING, PONG } from "./bar.js?v=6";
+import { CMD_KEY, STATE_KEY } from "./bar.js?v=7";
 
-// ---------- "Are you open?" answer ----------
-// The toolbar (sword) icon asks this to decide whether to show or hide the bar.
+// ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
-OBR.onReady(() => {
-  OBR.broadcast.onMessage(PING, () => {
-    OBR.broadcast.sendMessage(PONG, "pong", { destination: "LOCAL" });
+// The button asks the background page to show/hide the sidebar, and its label
+// follows whatever the background page reports back.
+OBR.onReady(async () => {
+  const button = document.getElementById("toggle-strip");
+  const showState = (stripShown) => {
+    button.textContent = stripShown ? "◀ Initiative" : "▶ Initiative";
+    button.classList.toggle("on", stripShown);
+  };
+
+  button.onclick = () => {
+    OBR.player.setMetadata({
+      [CMD_KEY]: { action: "toggle-strip", nonce: `${Date.now()}-${Math.random()}` },
+    });
+  };
+
+  showState(true);
+  try {
+    const mine = await OBR.player.getMetadata();
+    if (mine[STATE_KEY]) showState(!!mine[STATE_KEY].strip);
+  } catch {}
+  OBR.player.onChange((player) => {
+    const state = player.metadata && player.metadata[STATE_KEY];
+    if (state) showState(!!state.strip);
   });
 });
 
@@ -153,7 +172,7 @@ function addEntries(entries) {
 }
 
 // Adds whatever tokens you have selected on the map.
-// Init box filled in = that number for all of them. Empty = roll 1d20 for each.
+// Each token rolls 1d20 for its initiative (change "1d20" below for another rule).
 async function addSelectedTokens() {
   showError("init-error", "");
   try {
@@ -174,35 +193,20 @@ async function addSelectedTokens() {
       showError("init-error", "Those tokens are already in the initiative.");
       return;
     }
-    const typed = $("init-value").value.trim();
     await addEntries(
       fresh.map((t) => ({
         id: crypto.randomUUID(),
         tokenId: t.id,
         name: (t.text && t.text.plainText && t.text.plainText.trim()) || t.name || "Token",
-        value: typed !== "" ? Number(typed) : rollDice("1d20").total,
+        value: rollDice("1d20").total,
       }))
     );
-    $("init-value").value = "";
   } catch (e) {
     showError("init-error", "Couldn't read the map: " + (e && e.message ? e.message : e));
   }
 }
 
 function setupInitiativeControls() {
-  $("init-form").onsubmit = (e) => {
-    e.preventDefault();
-    showError("init-error", "");
-    addEntries([
-      {
-        id: crypto.randomUUID(),
-        name: $("init-name").value.trim(),
-        value: Number($("init-value").value),
-      },
-    ]);
-    $("init-form").reset();
-  };
-
   $("init-tokens").onclick = addSelectedTokens;
 
   $("next-turn").onclick = () => {

@@ -1,15 +1,18 @@
-// Opens and closes the combat sidebars on the left side of the screen:
+// Shared settings and helpers for the combat sidebars on the left of the screen:
 //   1. the main bar (index.html)
 //   2. a narrow initiative strip right next to it (initiative.html)
-// Shared by background.js (auto-open) and launcher.js (toolbar icon).
+// Only background.js opens and closes them. Everything else just sends it a request
+// (see CMD_KEY below), because the background page is the one part that always works.
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
 
 export const BAR_ID = "com.example.combat/bar";
 export const STRIP_ID = "com.example.combat/initiative-strip";
 
-// Used to ask "is the bar open right now?" (the bar answers if it is)
-export const PING = "com.example.combat/ping";
-export const PONG = "com.example.combat/pong";
+// Requests and answers travel through your own player data in Owlbear:
+//   CMD_KEY   = what someone asked for  { action: "toggle-bar" | "toggle-strip", nonce }
+//   STATE_KEY = what the background page reports back  { bar, strip, ack, error }
+export const CMD_KEY = "com.example.combat/command";
+export const STATE_KEY = "com.example.combat/state";
 
 // ----- Size and position (change these to taste, in pixels) -----
 const BAR_WIDTH = 400;     // how wide the main bar is
@@ -23,20 +26,22 @@ const BOTTOM_OFFSET = 80;  // keeps room for Owlbear's menu button at the bottom
 // background (see theme.css). Leave false if you're not using a custom frame.
 const HIDE_PAPER = false;
 
-// These pages sit in the same folder as this file.
-// The "?v=6" makes browsers fetch the newest copy. Bump it when you update files.
-const BAR_URL = new URL("index.html?v=6", import.meta.url).href;
-const STRIP_URL = new URL("initiative.html?v=6", import.meta.url).href;
+// These pages sit in the same folder as this file. "?t=" makes the page itself
+// always load fresh. (The scripts inside them use ?v=7: bump it when you update files.)
+const stamp = () => Date.now();
+const BAR_URL = () => new URL(`index.html?t=${stamp()}`, import.meta.url).href;
+const STRIP_URL = () => new URL(`initiative.html?t=${stamp()}`, import.meta.url).href;
 
-export async function openBar() {
-  // Measure the screen so both bars fill the height.
+async function popoverSize() {
   let height = 640;
   try {
     height = (await OBR.viewport.getHeight()) - TOP_OFFSET - BOTTOM_OFFSET;
   } catch {}
-  height = Math.max(300, height);
+  return Math.max(300, height);
+}
 
-  const common = {
+function common(height) {
+  return {
     height,
     anchorReference: "POSITION",
     anchorOrigin: { horizontal: "LEFT", vertical: "TOP" },
@@ -45,48 +50,32 @@ export async function openBar() {
     hidePaper: HIDE_PAPER,
     disableClickAway: true, // clicking the map doesn't close them
   };
+}
 
+export async function openMain() {
   await OBR.popover.open({
-    ...common,
+    ...common(await popoverSize()),
     id: BAR_ID,
-    url: BAR_URL,
+    url: BAR_URL(),
     width: BAR_WIDTH,
     anchorPosition: { left: MARGIN, top: TOP_OFFSET },
   });
+}
 
+export async function openStrip() {
   await OBR.popover.open({
-    ...common,
+    ...common(await popoverSize()),
     id: STRIP_ID,
-    url: STRIP_URL,
+    url: STRIP_URL(),
     width: STRIP_WIDTH,
     anchorPosition: { left: MARGIN + BAR_WIDTH + GAP, top: TOP_OFFSET },
   });
 }
 
-export async function closeBar() {
-  const results = await Promise.allSettled([
-    OBR.popover.close(BAR_ID),
-    OBR.popover.close(STRIP_ID),
-  ]);
-  const failed = results.find((r) => r.status === "rejected");
-  if (failed) throw failed.reason;
+export async function closeMain() {
+  await OBR.popover.close(BAR_ID);
 }
 
-// Asks the bar page "are you there?" and waits a moment for an answer.
-export function isBarOpen(waitMs = 400) {
-  return new Promise((resolve) => {
-    let finished = false;
-    let stopListening = () => {};
-    const finish = (answer) => {
-      if (finished) return;
-      finished = true;
-      try { stopListening(); } catch {}
-      resolve(answer);
-    };
-    stopListening = OBR.broadcast.onMessage(PONG, () => finish(true)) || stopListening;
-    OBR.broadcast
-      .sendMessage(PING, "ping", { destination: "LOCAL" })
-      .catch(() => finish(false));
-    setTimeout(() => finish(false), waitMs);
-  });
+export async function closeStrip() {
+  await OBR.popover.close(STRIP_ID);
 }

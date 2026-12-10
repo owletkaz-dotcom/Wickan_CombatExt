@@ -5,7 +5,8 @@
   <title>Combat Hotbar background</title>
 </head>
 <body>
-  <!-- Invisible page. It only opens the combat sidebar when you enter the room. -->
-  <script type="module" src="background.js?v=6"></script>
+  <!-- Invisible page. It always loads the newest background.js, so future updates
+       never get stuck behind an old cached copy. -->
+  <script type="module">import("./background.js?t=" + Date.now());</script>
 </body>
 </html>

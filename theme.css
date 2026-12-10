@@ -1,52 +1,93 @@
 /* =====================================================================
-   THEME FILE - the one place to restyle the bar with your own art.
+   THEME.CSS  -  the ONE file that controls how your combat bar looks.
 
-   HOW IT WORKS
-   - Every section below is switched OFF. Each one starts with a line like
+   QUICK GUIDE
+   - Section 1 (COLORS) is always on. Change any hex code, e.g. #a8825e.
+   - Sections 2 to 7 are optional extras. Each one starts with a line like
          @media (min-width: 99999px) {
-   - To switch a section ON, change 99999px to 0px on that line, then save.
-     (Change it back to 99999px to switch it off again.)
-   - Image files go in the SAME folder as this file (the main folder of your
-     repo, next to index.html). Use names with no spaces, e.g. frame.png.
-   - Use PNG or WebP if parts of the picture need to be see-through.
-     GIFs also work.
+     That means OFF. To turn it ON, change 99999px to 0px on that line.
+   - Pictures (frame.png, button.png ...) go in the same folder as this file.
+
+   SEE CHANGES FAST (no waiting for GitHub or Owlbear)
+     1. Edit this file on your computer, in your Wickan_CombatExt folder.
+     2. Double-click preview.html. Press F5 in the browser after each save.
+     3. Happy? In GitHub Desktop: write a summary, click Commit, then Push.
+        Wait a few minutes, then in Owlbear press F5 and Ctrl + F5.
+        The bar's top-right corner shows the version and the theme tag from
+        section 1, so you can tell the new files arrived.
    ===================================================================== */
 
 
 /* ---------------------------------------------------------------------
-   1. COLORS - quick recolor without any images.
-   Change the hex codes. --accent is the gold used for buttons/highlights.
+   1. COLORS  (always on)
+   Change a hex code, save, refresh. Every color in the bar comes from here.
+   --------------------------------------------------------------------- */
+:root {
+  /* ---- BACKGROUNDS ---- */
+  --bg:    #1d1d2b;  /* the big background behind everything */
+  --panel: #272739;  /* cards: roll results, boxes, resting buttons, input fields */
+  --line:  #3a3a52;  /* thin borders and dividers */
+
+  /* ---- TEXT ---- */
+  --text:  #e8e8f0;  /* normal text */
+  --muted: #9a9ab5;  /* small grey text: hints, labels, names under tokens */
+
+  /* ---- ACCENT: muted brown ---- */
+  --accent:       #a8825e;  /* buttons, current-turn highlight, number badges, equipped items */
+  --accent-light: #c9a982;  /* brighter brown for text: roll totals, the R1 round label */
+  --accent-deep:  #6b4f3a;  /* darker brown: soft glows and shadows */
+  --on-accent:    #1b1613;  /* text that sits ON a brown button (keep it dark) */
+
+  /* ---- THEME TAG ----
+     Shown after the version number in the bar's top-right corner (for example
+     "v7 / brown 1"). Change the words each time you edit this file: when you
+     see the new words in Owlbear, you know your upload has arrived. */
+  --theme-label: " / brown 1";
+}
+
+
+/* ---------------------------------------------------------------------
+   2. WARM BACKGROUNDS  (optional)
+   Turns the dark blue-grey backgrounds into dark brown, so the whole bar
+   is brown instead of just the buttons.
    --------------------------------------------------------------------- */
 @media (min-width: 99999px) { /* OFF: change 99999px to 0px to turn ON */
   :root {
-    --bg: #1d1d2b;
-    --panel: #56395C;
-    --line: #3a3a52;
-    --text: #e8e8f0;
-    --muted: #454141;
-    --accent: #4F4848;
+    --bg:    #1f1a17;
+    --panel: #2b2420;
+    --line:  #43382f;
+    --text:  #efe6dc;
+    --muted: #a89a8c;
   }
 }
 
 
 /* ---------------------------------------------------------------------
-   2. UI FRAME - your frame image around the whole bar.
+   3. UI FRAME - your frame image around the whole bar.
    This uses "9-slice" stretching: the 4 corners stay sharp and the edges
    stretch. Set the number 24 to how many pixels deep the border art is in
    YOUR image (measured in from each edge), and keep both 24s the same.
    Remove the word "fill" if the middle of your image should stay empty.
+   The narrow initiative sidebar gets the same picture with thinner edges
+   (10px). If you have a separate slimmer picture for it, use that name
+   instead of frame.png in the second rule.
    --------------------------------------------------------------------- */
 @media (min-width: 99999px) { /* OFF: change 99999px to 0px to turn ON */
-  body {
+  .bar-page {
     background: transparent;
     border: 24px solid transparent;
     border-image: url("frame.png") 24 fill / 24px stretch;
+  }
+  .strip-page {
+    background: transparent;
+    border: 10px solid transparent;
+    border-image: url("frame.png") 24 fill / 10px stretch;
   }
 }
 
 
 /* ---------------------------------------------------------------------
-   3. HOTBAR BUTTONS - the square action icons.
+   4. HOTBAR BUTTONS - the square action icons.
    button.png is the normal look. The hover and pressed pictures are
    optional: delete those two rules if you only have one image.
    --------------------------------------------------------------------- */
@@ -62,12 +103,11 @@
 
 
 /* ---------------------------------------------------------------------
-   4. OTHER BUTTONS - Next turn, Add, Save and Equip.
+   5. OTHER BUTTONS - Next turn, Add selected tokens, Clear, Save, Equip.
    Delete any rule you don't want.
    --------------------------------------------------------------------- */
 @media (min-width: 99999px) { /* OFF: change 99999px to 0px to turn ON */
   #next-turn,
-  #init-form button,
   .init-actions button,
   #action-form button,
   #item-form button,
@@ -80,7 +120,7 @@
 
 
 /* ---------------------------------------------------------------------
-   5. FONT - use your own font file (put it next to this file).
+   6. FONT - use your own font file (put it next to this file).
    --------------------------------------------------------------------- */
 @media (min-width: 99999px) { /* OFF: change 99999px to 0px to turn ON */
   @font-face {
@@ -92,7 +132,7 @@
 
 
 /* ---------------------------------------------------------------------
-   6. SEE-THROUGH MODE - for frames with rounded or ragged edges.
+   7. SEE-THROUGH MODE - for frames with rounded or ragged edges.
    Owlbear normally draws its own rounded panel behind the bar. To let your
    frame be the only thing visible, switch this ON and ALSO open bar.js and
    change HIDE_PAPER from false to true. (Untested in Owlbear - if the

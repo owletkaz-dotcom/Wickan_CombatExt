@@ -1,12 +1,5 @@
-/* Styles for the narrow initiative strip (initiative.html) */
-:root {
-  --bg: #1d1d2b;
-  --panel: #272739;
-  --line: #3a3a52;
-  --text: #e8e8f0;
-  --muted: #9a9ab5;
-  --accent: #f2b441;
-}
+/* Styles for the narrow initiative strip (initiative.html).
+   Colors live in colors.css (loaded before this file). */
 
 * { box-sizing: border-box; }
 
@@ -25,7 +18,7 @@ body {
   text-align: center;
   font-weight: 800;
   letter-spacing: 0.08em;
-  color: var(--accent);
+  color: var(--accent-light);
   padding: 8px 0 6px;
   border-bottom: 1px solid var(--line);
 }
@@ -83,7 +76,7 @@ body {
   padding: 0 4px;
   border-radius: 10px;
   background: var(--accent);
-  color: #1d1d2b;
+  color: var(--on-accent);
   font-weight: 800;
   font-size: 11px;
   display: flex;

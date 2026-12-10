@@ -11,15 +11,16 @@
       font: 14px/1.4 system-ui, sans-serif;
     }
     p { margin: 0; }
-    .error { color: #ff7a6b; margin-top: 8px; }
+    .error { color: #ff7a6b; }
     .error:empty { display: none; }
   </style>
 </head>
 <body>
-  <!-- No buttons here on purpose. Clicking the toolbar icon opens this tiny page,
-       which shows or hides the combat bar and then closes itself. -->
-  <p>Combat bar…</p>
+  <!-- No buttons here on purpose. Clicking the sword icon opens this tiny page,
+       which asks the background page to show or hide the bar, then closes itself.
+       It always loads the newest launcher.js. -->
+  <p id="status">…</p>
   <p id="msg" class="error"></p>
-  <script type="module" src="launcher.js?v=6"></script>
+  <script type="module">import("./launcher.js?t=" + Date.now());</script>
 </body>
 </html>

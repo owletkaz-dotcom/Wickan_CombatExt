@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Combat bar preview</title>
+<style>
+  body { margin: 0; min-height: 100vh; padding: 16px; box-sizing: border-box;
+         display: flex; flex-direction: column; align-items: center; gap: 12px;
+         background: #2b2b30; color: #ddd; font: 14px/1.4 system-ui, sans-serif; }
+  h1 { margin: 0; font-size: 18px; }
+  .note { max-width: 560px; text-align: center; font-size: 13px; color: #aaa; margin: 0; }
+  .row { display: flex; gap: 4px; align-items: flex-start; }
+  iframe { border: 0; height: 700px; border-radius: 12px; background: transparent; }
+</style>
+</head>
+<body>
+<h1>Combat bar preview</h1>
+<p class="note">This is a stand-in for how the bar looks, so you can try colors and art without waiting for Owlbear.
+Edit <b>theme.css</b>, save, then press <b>F5</b> here. Click the tabs to see the other pages.
+Dice, tokens and buttons only work inside Owlbear.</p>
+<div class="row">
+  <iframe width="400" srcdoc="&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;style.css&quot; /&gt;&lt;link rel=&quot;stylesheet&quot; href=&quot;theme.css&quot; /&gt;&lt;/head&gt;&lt;body class=&quot;bar-page&quot;&gt;
+&lt;nav id=&quot;tabs&quot;&gt;
+  &lt;button data-tab=&quot;combat&quot; class=&quot;active&quot;&gt;Combat&lt;/button&gt;
+  &lt;button data-tab=&quot;sheet&quot;&gt;Sheet&lt;/button&gt;
+  &lt;button data-tab=&quot;inventory&quot;&gt;Inventory&lt;/button&gt;
+  &lt;button id=&quot;toggle-strip&quot; class=&quot;tab-tool on&quot;&gt;&amp;#9664; Initiative&lt;/button&gt;
+  &lt;span id=&quot;version&quot;&gt;v7&lt;/span&gt;
+&lt;/nav&gt;
+&lt;div id=&quot;tab-combat&quot; class=&quot;tab active&quot;&gt;
+  &lt;section id=&quot;initiative&quot;&gt;
+    &lt;header&gt;&lt;h2&gt;Initiative&lt;/h2&gt;&lt;span id=&quot;round&quot;&gt;Round 3&lt;/span&gt;&lt;button id=&quot;next-turn&quot;&gt;Next turn &amp;#9654;&lt;/button&gt;&lt;/header&gt;
+    &lt;p id=&quot;turn-line&quot; class=&quot;hint&quot;&gt;Turn: Goblin (18)&lt;/p&gt;
+    &lt;div class=&quot;init-actions&quot;&gt;&lt;button type=&quot;button&quot; id=&quot;init-tokens&quot;&gt;&amp;#65291; Add selected tokens&lt;/button&gt;&lt;button type=&quot;button&quot; id=&quot;init-clear&quot;&gt;Clear&lt;/button&gt;&lt;/div&gt;
+  &lt;/section&gt;
+  &lt;section id=&quot;chat&quot;&gt;&lt;div id=&quot;chat-log&quot;&gt;
+    &lt;div class=&quot;msg&quot;&gt;&lt;div class=&quot;who&quot;&gt;Tester&lt;/div&gt;&lt;div class=&quot;what&quot;&gt;&amp;#9876;&amp;#65039; Attack&lt;/div&gt;&lt;div class=&quot;total&quot;&gt;23&lt;/div&gt;&lt;div class=&quot;detail&quot;&gt;1d20+5: [18] + 5&lt;/div&gt;&lt;/div&gt;
+    &lt;div class=&quot;msg&quot;&gt;&lt;div class=&quot;who&quot;&gt;Tester&lt;/div&gt;&lt;div class=&quot;what&quot;&gt;&amp;#128165; Damage&lt;/div&gt;&lt;div class=&quot;total&quot;&gt;11&lt;/div&gt;&lt;div class=&quot;detail&quot;&gt;2d6+3: [4, 4] + 3&lt;/div&gt;&lt;/div&gt;
+    &lt;div class=&quot;msg&quot;&gt;&lt;div class=&quot;who&quot;&gt;Tester&lt;/div&gt;&lt;div class=&quot;what&quot;&gt;&amp;#128481;&amp;#65039; Iron Sword&lt;/div&gt;&lt;div class=&quot;total&quot;&gt;7&lt;/div&gt;&lt;div class=&quot;detail&quot;&gt;1d6: [4] + STR 3&lt;/div&gt;&lt;/div&gt;
+  &lt;/div&gt;&lt;/section&gt;
+  &lt;section id=&quot;hotbar&quot;&gt;
+    &lt;div id=&quot;actions&quot;&gt;
+      &lt;button class=&quot;action item&quot; title=&quot;Equipped item&quot;&gt;&amp;#128481;&amp;#65039;&lt;small&gt;Iron Sword&lt;/small&gt;&lt;/button&gt;
+      &lt;button class=&quot;action&quot;&gt;&amp;#9876;&amp;#65039;&lt;small&gt;Attack&lt;/small&gt;&lt;/button&gt;
+      &lt;button class=&quot;action&quot;&gt;&amp;#128165;&lt;small&gt;Damage&lt;/small&gt;&lt;/button&gt;
+      &lt;button class=&quot;action&quot;&gt;&amp;#128737;&amp;#65039;&lt;small&gt;Defend&lt;/small&gt;&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;details&gt;&lt;summary&gt;+ Add action&lt;/summary&gt;&lt;/details&gt;
+  &lt;/section&gt;
+&lt;/div&gt;
+&lt;div id=&quot;tab-sheet&quot; class=&quot;tab&quot;&gt;
+  &lt;h2&gt;Stats&lt;/h2&gt;&lt;div id=&quot;stats&quot;&gt;&lt;div class=&quot;stat&quot;&gt;&lt;label&gt;STR&lt;/label&gt;&lt;input type=&quot;number&quot; value=&quot;3&quot; /&gt;&lt;/div&gt;&lt;div class=&quot;stat&quot;&gt;&lt;label&gt;AGI&lt;/label&gt;&lt;input type=&quot;number&quot; value=&quot;3&quot; /&gt;&lt;/div&gt;&lt;div class=&quot;stat&quot;&gt;&lt;label&gt;GRD&lt;/label&gt;&lt;input type=&quot;number&quot; value=&quot;3&quot; /&gt;&lt;/div&gt;&lt;div class=&quot;stat&quot;&gt;&lt;label&gt;VIS&lt;/label&gt;&lt;input type=&quot;number&quot; value=&quot;3&quot; /&gt;&lt;/div&gt;&lt;div class=&quot;stat&quot;&gt;&lt;label&gt;COG&lt;/label&gt;&lt;input type=&quot;number&quot; value=&quot;3&quot; /&gt;&lt;/div&gt;&lt;div class=&quot;stat&quot;&gt;&lt;label&gt;SKI&lt;/label&gt;&lt;input type=&quot;number&quot; value=&quot;3&quot; /&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;p class=&quot;hint&quot;&gt;Click a number to change it. Items and actions linked to a stat add that number to their roll.&lt;/p&gt;
+&lt;/div&gt;
+&lt;div id=&quot;tab-inventory&quot; class=&quot;tab&quot;&gt;
+  &lt;h2&gt;Inventory&lt;/h2&gt;&lt;p class=&quot;hint&quot;&gt;Equipped items appear on your Combat hotbar automatically.&lt;/p&gt;
+  &lt;ul id=&quot;item-list&quot;&gt;
+    &lt;li class=&quot;equipped&quot;&gt;&lt;span class=&quot;icon&quot;&gt;&amp;#128481;&amp;#65039;&lt;/span&gt;&lt;div class=&quot;info&quot;&gt;&lt;div class=&quot;name&quot;&gt;Iron Sword&lt;/div&gt;&lt;div class=&quot;detail&quot;&gt;1d6 + STR&lt;/div&gt;&lt;/div&gt;&lt;button class=&quot;equip-btn on&quot;&gt;Equipped&lt;/button&gt;&lt;button class=&quot;x&quot;&gt;&amp;#10005;&lt;/button&gt;&lt;/li&gt;
+    &lt;li&gt;&lt;span class=&quot;icon&quot;&gt;&amp;#127993;&lt;/span&gt;&lt;div class=&quot;info&quot;&gt;&lt;div class=&quot;name&quot;&gt;Short Bow&lt;/div&gt;&lt;div class=&quot;detail&quot;&gt;1d6 + AGI&lt;/div&gt;&lt;/div&gt;&lt;button class=&quot;equip-btn&quot;&gt;Equip&lt;/button&gt;&lt;button class=&quot;x&quot;&gt;&amp;#10005;&lt;/button&gt;&lt;/li&gt;
+  &lt;/ul&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+document.querySelectorAll(&#x27;#tabs button[data-tab]&#x27;).forEach(function (btn) {
+  btn.onclick = function () {
+    document.querySelectorAll(&#x27;#tabs button[data-tab]&#x27;).forEach(function (b) { b.classList.toggle(&#x27;active&#x27;, b === btn); });
+    document.querySelectorAll(&#x27;.tab&#x27;).forEach(function (t) { t.classList.toggle(&#x27;active&#x27;, t.id === &#x27;tab-&#x27; + btn.dataset.tab); });
+  };
+});
+&lt;/script&gt;
+
+&lt;/body&gt;&lt;/html&gt;"></iframe>
+  <iframe width="72" srcdoc="&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;link rel=&quot;stylesheet&quot; href=&quot;strip.css&quot; /&gt;&lt;link rel=&quot;stylesheet&quot; href=&quot;theme.css&quot; /&gt;&lt;/head&gt;&lt;body class=&quot;strip-page&quot;&gt;
+&lt;div id=&quot;round&quot;&gt;R3&lt;/div&gt;
+&lt;ul id=&quot;list&quot;&gt;&lt;li class=&quot;entry&quot; title=&quot;Mira (21)&quot;&gt;&lt;div class=&quot;portrait&quot; style=&quot;background:linear-gradient(135deg,#c9708f,#7d3f58);color:#fff&quot;&gt;M&lt;/div&gt;&lt;span class=&quot;num&quot;&gt;21&lt;/span&gt;&lt;span class=&quot;label&quot;&gt;Mira&lt;/span&gt;&lt;/li&gt;&lt;li class=&quot;entry active&quot; title=&quot;Goblin (18)&quot;&gt;&lt;div class=&quot;portrait&quot; style=&quot;background:linear-gradient(135deg,#6fb04f,#3d6b2a);color:#fff&quot;&gt;G&lt;/div&gt;&lt;span class=&quot;num&quot;&gt;18&lt;/span&gt;&lt;span class=&quot;label&quot;&gt;Goblin&lt;/span&gt;&lt;/li&gt;&lt;li class=&quot;entry&quot; title=&quot;Orc Chief (12)&quot;&gt;&lt;div class=&quot;portrait&quot; style=&quot;background:linear-gradient(135deg,#4a90c8,#2a5578);color:#fff&quot;&gt;O&lt;/div&gt;&lt;span class=&quot;num&quot;&gt;12&lt;/span&gt;&lt;span class=&quot;label&quot;&gt;Orc Chief&lt;/span&gt;&lt;/li&gt;&lt;li class=&quot;entry&quot; title=&quot;Wyatt (7)&quot;&gt;&lt;div class=&quot;portrait&quot; style=&quot;background:linear-gradient(135deg,#9a7bc9,#5a4380);color:#fff&quot;&gt;W&lt;/div&gt;&lt;span class=&quot;num&quot;&gt;7&lt;/span&gt;&lt;span class=&quot;label&quot;&gt;Wyatt&lt;/span&gt;&lt;/li&gt;&lt;/ul&gt;
+&lt;/body&gt;&lt;/html&gt;"></iframe>
+</div>
+</body>
+</html>
