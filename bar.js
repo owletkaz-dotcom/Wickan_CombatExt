@@ -17,6 +17,8 @@ export const STATE_KEY = "com.example.combat/state";
 // ----- Size and position (change these to taste, in pixels) -----
 const BAR_WIDTH = 400;     // how wide the main bar is
 const STRIP_WIDTH = 72;    // how wide the initiative strip is
+const MINI_WIDTH = 170;    // size of the minimized bar
+const MINI_HEIGHT = 42;
 const GAP = 4;             // space between the bar and the strip
 const MARGIN = 8;          // gap from the left edge of the screen
 const TOP_OFFSET = 72;     // keeps everything BELOW Owlbear's top toolbar
@@ -27,7 +29,7 @@ const BOTTOM_OFFSET = 80;  // keeps room for Owlbear's menu button at the bottom
 const HIDE_PAPER = false;
 
 // These pages sit in the same folder as this file. "?t=" makes the page itself
-// always load fresh. (The scripts inside them use ?v=9: bump it when you update files.)
+// always load fresh. (The scripts inside them use ?v=10: bump it when you update files.)
 const stamp = () => Date.now();
 const BAR_URL = () => new URL(`index.html?t=${stamp()}`, import.meta.url).href;
 const STRIP_URL = () => new URL(`initiative.html?t=${stamp()}`, import.meta.url).href;
@@ -52,12 +54,13 @@ function common(height) {
   };
 }
 
-export async function openMain() {
+// mini = true opens a small title bar (the "minimized" bar) instead of the full one
+export async function openMain(mini = false) {
   await OBR.popover.open({
-    ...common(await popoverSize()),
+    ...common(mini ? MINI_HEIGHT : await popoverSize()),
     id: BAR_ID,
-    url: BAR_URL(),
-    width: BAR_WIDTH,
+    url: BAR_URL() + (mini ? "&mini=1" : ""),
+    width: mini ? MINI_WIDTH : BAR_WIDTH,
     anchorPosition: { left: MARGIN, top: TOP_OFFSET },
   });
 }
@@ -135,4 +138,17 @@ export function listenForToggle(onCmd) {
     const c = new BroadcastChannel(CHANNEL);
     c.onmessage = (ev) => onCmd(ev.data && ev.data.cmd);
   } catch {}
+}
+
+// ----- Minimize / restore (the "—" button in the bar) -----
+// Minimize closes the initiative strip and shrinks the bar to a small title bar.
+export async function minimizeAll() {
+  await Promise.allSettled([closeStrip(), closeMain()]);
+  await openMain(true);
+  writeFlag(OPEN_FLAG, true);
+}
+
+export async function restoreAll() {
+  await Promise.allSettled([closeMain()]);
+  await showAll();
 }

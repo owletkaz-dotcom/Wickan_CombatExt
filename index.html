@@ -4,17 +4,20 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Combat Hotbar</title>
-  <link rel="stylesheet" href="style.css?v=9" />
-  <link rel="stylesheet" href="theme.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="theme.css?v=10" />
 </head>
 <body class="bar-page">
+  <script>if (/[?&]mini=1/.test(location.search)) document.body.classList.add("mini");</script>
   <!-- PAGE TABS -->
   <nav id="tabs">
+    <span id="mini-title">Combat</span>
     <button data-tab="combat" class="active">Combat</button>
     <button data-tab="sheet">Sheet</button>
     <button data-tab="inventory">Inventory</button>
     <button id="toggle-strip" class="tab-tool" title="Show or hide the initiative sidebar">◀ Initiative</button>
-    <span id="version" title="Version of these files. Click the toolbar (sword) icon to hide or show the whole bar.">v9</span>
+    <span id="version" title="Version of these files. Click the toolbar (sword) icon to hide or show the whole bar.">v10</span>
+    <button id="minimize" class="win-btn" title="Minimize the bar (click again to bring it back)">&#8212;</button>
   </nav>
 
   <!-- PAGE 1: COMBAT -->
@@ -100,6 +103,6 @@
     </details>
   </div>
 
-  <script type="module" src="main.js?v=9"></script>
+  <script type="module" src="main.js?v=10"></script>
 </body>
 </html>

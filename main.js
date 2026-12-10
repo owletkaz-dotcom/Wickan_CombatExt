@@ -1,7 +1,7 @@
 // Combat Hotbar - starter extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle } from "./bar.js?v=9";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce } from "./bar.js?v=10";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -19,6 +19,13 @@ OBR.onReady(() => {
     showState();
   };
   showState();
+  // Minimize / restore (same button; the minimized bar is a small separate page)
+  const mini = document.body.classList.contains("mini");
+  const min = document.getElementById("minimize");
+  if (mini) { min.innerHTML = "&#9633;"; min.title = "Restore the bar"; }
+  // The bar can't close and reopen itself (it would shut its own page), so the
+  // always-running background page does the work when we ask it.
+  min.onclick = () => announce(mini ? "restore" : "minimize");
   // Backup for the sword icon: the bar can close itself (and the strip) too
   listenForToggle((cmd) => { if (cmd === "hide") hideAll().catch(() => {}); });
 });

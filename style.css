@@ -76,6 +76,15 @@ input, select {
   font-size: 10px;
   padding-right: 4px;
 }
+#tabs .win-btn { margin-left: 0; padding: 2px 9px; font-weight: 700; align-self: center; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--text); cursor: pointer; flex-shrink: 0; }
+#tabs .win-btn:hover { border-color: var(--accent); color: var(--accent-light); }
+#mini-title { display: none; font-weight: 700; align-self: center; padding: 0 4px; }
+
+/* Minimized: only the title bar shows */
+body.mini > *:not(#tabs):not(script) { display: none !important; }
+body.mini #tabs { border-bottom: 0; padding: 5px 8px; align-items: center; }
+body.mini #tabs > button:not(.win-btn) { display: none; }
+body.mini #mini-title { display: block; }
 
 .tab { display: none; flex: 1; min-height: 0; flex-direction: column; }
 .tab.active { display: flex; }
