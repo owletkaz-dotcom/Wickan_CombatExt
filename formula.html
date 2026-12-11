@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>World Formula</title>
+  <link rel="stylesheet" href="style.css?v=11" />
+  <link rel="stylesheet" href="theme.css?v=11" />
+</head>
+<body class="bar-page formula-page">
+  <script>if (/[?&]mini=1/.test(location.search)) document.body.classList.add("mini");</script>
+  <nav id="tabs">
+    <span id="mini-title">World Formula</span>
+    <strong id="wf-title">World Formula</strong>
+    <span id="version">v11</span>
+    <button id="minimize" class="win-btn" title="Minimize this panel">&#8212;</button>
+  </nav>
+
+  <div id="wf-body">
+    <p class="hint">Actions made here are the library. Players add them to their hotbar from the Combat tab (+ Add action).</p>
+
+    <h2>Library</h2>
+    <ul id="lib-list"></ul>
+
+    <h2 id="form-title">New action</h2>
+    <form id="wf-form">
+      <label>Kind of action
+        <select id="wf-type"></select>
+      </label>
+      <p id="wf-type-hint" class="hint"></p>
+
+      <div class="row2">
+        <input id="wf-icon" placeholder="Icon: emoji or image (sword.png)" />
+        <input id="wf-name" placeholder="Name (e.g. Pistol Shot)" />
+      </div>
+
+      <label><span id="wf-formula-label">Dice</span>
+        <input id="wf-formula" placeholder="e.g. 1d20+5" />
+      </label>
+
+      <label id="wf-damage-row">Damage dice
+        <input id="wf-damage" placeholder="e.g. 2d6+3" />
+      </label>
+
+      <label>Adds a stat?
+        <select id="wf-stat">
+          <option value="">No stat bonus</option>
+          <option>STR</option><option>AGI</option><option>GRD</option>
+          <option>VIS</option><option>COG</option><option>SKI</option>
+        </select>
+      </label>
+
+      <label id="wf-rules-row"><span id="wf-rules-label">Rules</span>
+        <textarea id="wf-rules" rows="6" spellcheck="false"></textarea>
+      </label>
+      <p id="wf-rules-hint" class="hint"></p>
+
+      <input id="wf-gif" placeholder="Optional GIF shown with every roll (https://...)" />
+
+      <label>Sound effect
+        <div class="row2">
+          <select id="wf-sound"></select>
+          <button type="button" id="wf-sound-test" title="Play the sound">▶ Test</button>
+        </div>
+        <input id="wf-sound-custom" placeholder="Link (https://...mp3) or file in your sounds folder (sounds/gun.mp3)" />
+      </label>
+
+      <p id="wf-error" class="error"></p>
+      <div class="row2">
+        <button type="button" id="wf-test">🎲 Test roll</button>
+        <button type="submit" id="wf-save">Save action</button>
+        <button type="button" id="wf-cancel" hidden>Cancel edit</button>
+      </div>
+    </form>
+    <div id="wf-preview"></div>
+  </div>
+
+  <script type="module" src="formula.js?v=11"></script>
+</body>
+</html>

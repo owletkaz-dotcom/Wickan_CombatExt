@@ -29,7 +29,7 @@ const BOTTOM_OFFSET = 80;  // keeps room for Owlbear's menu button at the bottom
 const HIDE_PAPER = false;
 
 // These pages sit in the same folder as this file. "?t=" makes the page itself
-// always load fresh. (The scripts inside them use ?v=10: bump it when you update files.)
+// always load fresh. (The scripts inside them use ?v=11: bump it when you update files.)
 const stamp = () => Date.now();
 const BAR_URL = () => new URL(`index.html?t=${stamp()}`, import.meta.url).href;
 const STRIP_URL = () => new URL(`initiative.html?t=${stamp()}`, import.meta.url).href;
@@ -106,11 +106,13 @@ export const isStripWanted = () => readFlag(STRIP_FLAG, true);
 export async function showAll() {
   await openMain();
   writeFlag(OPEN_FLAG, true);
+  writeFlag(MINI_FLAG, false);
   if (isStripWanted()) await openStrip();
+  await layoutFormula();
 }
 
 export async function hideAll() {
-  await Promise.allSettled([closeMain(), closeStrip()]);
+  await Promise.allSettled([closeMain(), closeStrip(), closeFormula()]);
   writeFlag(OPEN_FLAG, false);
 }
 
@@ -124,6 +126,7 @@ export async function setStripWanted(on) {
   if (!isBarOpen()) return;
   if (on) await openStrip();
   else await closeStrip();
+  await layoutFormula();
 }
 
 // ----- Backup line between this extension's pages -----
@@ -146,9 +149,55 @@ export async function minimizeAll() {
   await Promise.allSettled([closeStrip(), closeMain()]);
   await openMain(true);
   writeFlag(OPEN_FLAG, true);
+  writeFlag(MINI_FLAG, true);
+  await layoutFormula();
 }
 
 export async function restoreAll() {
   await Promise.allSettled([closeMain()]);
   await showAll();
+}
+
+// ----- The World Formula panel (GM only) -----
+// A separate panel next to the combat bar (or right below it while the combat bar is
+// minimized). It has its own minimize button, remembered in FORMULA_MINI_FLAG.
+export const FORMULA_ID = "com.example.combat/formula";
+const FORMULA_MINI_WIDTH = 190;
+const FORMULA_FULL_WIDTH = 420;
+const FORMULA_GAP = 6;
+const MINI_FLAG = "com.example.combat/combat-mini";
+const FORMULA_MINI_FLAG = "com.example.combat/formula-mini";
+const FORMULA_URL = () => new URL(`formula.html?t=${stamp()}`, import.meta.url).href;
+
+export const isFormulaMini = () => readFlag(FORMULA_MINI_FLAG, true);
+export function setFormulaMini(on) { writeFlag(FORMULA_MINI_FLAG, on); }
+
+export async function closeFormula() {
+  try { await OBR.popover.close(FORMULA_ID); } catch {}
+}
+
+// (Re)places the panel to suit the current layout. Players never get it.
+export async function layoutFormula() {
+  let role = "PLAYER";
+  try { role = await OBR.player.getRole(); } catch {}
+  if (role !== "GM") return;
+  if (!isBarOpen()) { await closeFormula(); return; }
+
+  const combatMini = readFlag(MINI_FLAG, false);
+  const mini = isFormulaMini();
+  const left = combatMini
+    ? MARGIN
+    : MARGIN + BAR_WIDTH + GAP + (isStripWanted() ? STRIP_WIDTH + GAP : 0);
+  const top = combatMini ? TOP_OFFSET + MINI_HEIGHT + FORMULA_GAP : TOP_OFFSET;
+  const full = await popoverSize();
+  const height = mini ? MINI_HEIGHT : combatMini ? full - MINI_HEIGHT - FORMULA_GAP : full;
+
+  await closeFormula();
+  await OBR.popover.open({
+    ...common(Math.max(MINI_HEIGHT, height)),
+    id: FORMULA_ID,
+    url: FORMULA_URL() + (mini ? "&mini=1" : ""),
+    width: mini ? FORMULA_MINI_WIDTH : FORMULA_FULL_WIDTH,
+    anchorPosition: { left, top },
+  });
 }

@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Combat Hotbar</title>
-  <link rel="stylesheet" href="style.css?v=10" />
-  <link rel="stylesheet" href="theme.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=11" />
+  <link rel="stylesheet" href="theme.css?v=11" />
 </head>
 <body class="bar-page">
   <script>if (/[?&]mini=1/.test(location.search)) document.body.classList.add("mini");</script>
@@ -16,7 +16,7 @@
     <button data-tab="sheet">Sheet</button>
     <button data-tab="inventory">Inventory</button>
     <button id="toggle-strip" class="tab-tool" title="Show or hide the initiative sidebar">◀ Initiative</button>
-    <span id="version" title="Version of these files. Click the toolbar (sword) icon to hide or show the whole bar.">v10</span>
+    <span id="version" title="Version of these files. Click the toolbar (sword) icon to hide or show the whole bar.">v11</span>
     <button id="minimize" class="win-btn" title="Minimize the bar (click again to bring it back)">&#8212;</button>
   </nav>
 
@@ -48,23 +48,11 @@
       <div id="actions"></div>
       <details>
         <summary>+ Add action</summary>
-        <form id="action-form">
-          <input id="act-icon" placeholder="Icon: emoji or image file (sword.png)" required />
-          <input id="act-name" placeholder="Name (e.g. Sword Slash)" required />
-          <input id="act-formula" placeholder="Dice (e.g. 1d20+5)" required />
-          <select id="act-stat">
-            <option value="">No stat bonus</option>
-            <option value="STR">+ STR</option>
-            <option value="AGI">+ AGI</option>
-            <option value="GRD">+ GRD</option>
-            <option value="VIS">+ VIS</option>
-            <option value="COG">+ COG</option>
-            <option value="SKI">+ SKI</option>
-          </select>
-          <input id="act-gif" placeholder="Optional GIF link (https://...)" />
-          <p id="action-error" class="error"></p>
-          <button type="submit">Save action</button>
-        </form>
+        <div id="lib-picker">
+          <select id="lib-pick"></select>
+          <button type="button" id="lib-add">Add to hotbar</button>
+        </div>
+        <p id="lib-empty" class="hint"></p>
       </details>
     </section>
   </div>
@@ -103,6 +91,6 @@
     </details>
   </div>
 
-  <script type="module" src="main.js?v=10"></script>
+  <script type="module" src="main.js?v=11"></script>
 </body>
 </html>

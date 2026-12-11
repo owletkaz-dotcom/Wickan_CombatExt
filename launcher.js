@@ -1,7 +1,7 @@
 // Clicking the toolbar (sword) icon runs this: show the bar if it's hidden, hide it if
 // it's showing, then close this tiny popup.
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { toggleAll, isBarOpen, announce } from "./bar.js?v=10";
+import { toggleAll, isBarOpen, announce } from "./bar.js?v=11";
 
 window.__stage = "launcher.js started but Owlbear never said ready";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -1,7 +1,8 @@
 // Combat Hotbar - starter extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce } from "./bar.js?v=10";
+import { LIB_KEY, rollDice, buildMessage, renderMessage, makeIcon, playSound, typeLabel } from "./actions.js?v=11";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce } from "./bar.js?v=11";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -70,6 +71,7 @@ const DEFAULT_ITEMS = [
 // ---------- State ----------
 let initiative = { round: 1, turn: 0, list: [] }; // list = [{ id, name, value, tokenId? }]
 let myActions = loadList(ACTIONS_KEY, DEFAULT_ACTIONS);
+let library = []; // the GM's action library (World Formula panel), shared by the room
 let items = loadList(ITEMS_KEY, DEFAULT_ITEMS);
 let stats = loadStats();
 let playerName = "Player";
@@ -96,37 +98,6 @@ const $ = (id) => document.getElementById(id);
 
 function showError(id, text) {
   $(id).textContent = text;
-}
-
-// An icon can be an emoji (⚔️) OR an image: a file in your repo (sword.png)
-// or an https:// link. Anything else is shown as plain text.
-const IMAGE_RE = /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i;
-function makeIcon(icon) {
-  const text = String(icon || "").trim();
-  const isImage =
-    IMAGE_RE.test(text) &&
-    (text.startsWith("https://") || (!text.includes(":") && !text.startsWith("//")));
-  if (!isImage) return document.createTextNode(text);
-  const img = document.createElement("img");
-  img.className = "icon-img";
-  img.alt = "";
-  img.src = text; // file names load from the same folder as index.html
-  return img;
-}
-
-// ---------- Dice ----------
-// Understands things like: d20, 2d6, 1d20+5, 3d8-2
-function rollDice(formula) {
-  const m = formula.replace(/\s/g, "").match(/^(\d*)d(\d+)([+-]\d+)?$/i);
-  if (!m) return null;
-  const count = Math.min(parseInt(m[1] || "1", 10), 50);
-  const sides = parseInt(m[2], 10);
-  const mod = parseInt(m[3] || "0", 10);
-  if (sides < 1) return null;
-  const rolls = [];
-  for (let i = 0; i < count; i++) rolls.push(1 + Math.floor(Math.random() * sides));
-  const total = rolls.reduce((a, b) => a + b, 0) + mod;
-  return { rolls, mod, total };
 }
 
 // ---------- Page tabs ----------
@@ -239,38 +210,7 @@ function setupInitiativeControls() {
 // ---------- Chat log ----------
 function renderChatMessage(msg) {
   const log = $("chat-log");
-  const div = document.createElement("div");
-  div.className = "msg";
-
-  const who = document.createElement("div");
-  who.className = "who";
-  who.textContent = msg.who;
-
-  const what = document.createElement("div");
-  what.className = "what";
-  what.append(makeIcon(msg.icon), ` ${msg.label}`);
-
-  const total = document.createElement("div");
-  total.className = "total";
-  total.textContent = msg.total;
-
-  const detail = document.createElement("div");
-  detail.className = "detail";
-  let text = `${msg.formula}: [${msg.rolls.join(", ")}]`;
-  if (msg.mod) text += ` ${msg.mod > 0 ? "+" : "-"} ${Math.abs(msg.mod)}`;
-  if (msg.statBonus) text += ` + ${msg.statLabel} ${msg.statBonus}`;
-  detail.textContent = text;
-
-  div.append(who, what, total, detail);
-
-  // Only allow https image links
-  if (msg.gif && msg.gif.startsWith("https://")) {
-    const img = document.createElement("img");
-    img.src = msg.gif;
-    div.append(img);
-  }
-
-  log.append(div);
+  log.append(renderMessage(msg));
   log.scrollTop = log.scrollHeight;
 }
 
@@ -289,13 +229,22 @@ function renderActions() {
   box.innerHTML = "";
 
   const equipped = items.filter((i) => i.equipped).map((i) => ({ ...i, fromItem: true }));
-  const everything = [...equipped, ...myActions];
+  // Entries added from the library point at the library action (so GM edits show up live)
+  const fromLibrary = myActions
+    .filter((r) => r.libId)
+    .map((r) => {
+      const lib = library.find((l) => l.id === r.libId);
+      return lib ? { ...lib, id: r.id, fromLibrary: true } : null;
+    })
+    .filter(Boolean);
+  const own = myActions.filter((r) => !r.libId);
+  const everything = [...equipped, ...fromLibrary, ...own];
 
   everything.forEach((a) => {
     const btn = document.createElement("button");
     btn.className = a.fromItem ? "action item" : "action";
     const bonus = a.stat ? ` + ${a.stat}` : "";
-    btn.title = `${a.name} (${a.formula}${bonus})`;
+    btn.title = a.fromLibrary ? `${a.name} (${typeLabel(a.type)}: ${a.formula}${bonus})` : `${a.name} (${a.formula}${bonus})`;
     btn.append(makeIcon(a.icon));
 
     const label = document.createElement("small");
@@ -327,6 +276,11 @@ function renderActions() {
 }
 
 async function useAction(a) {
+  if (a.fromLibrary) {
+    const msg = buildMessage(a, stats, playerName);
+    if (msg) await OBR.broadcast.sendMessage(CHAT_CHANNEL, msg, { destination: "ALL" });
+    return;
+  }
   const result = rollDice(a.formula);
   if (!result) return;
   const bonus = a.stat ? stats[a.stat] || 0 : 0;
@@ -346,26 +300,33 @@ async function useAction(a) {
   await OBR.broadcast.sendMessage(CHAT_CHANNEL, msg, { destination: "ALL" });
 }
 
-function setupActionForm() {
-  $("action-form").onsubmit = (e) => {
-    e.preventDefault();
-    const formula = $("act-formula").value.trim();
-    if (!rollDice(formula)) {
-      showError("action-error", "Dice format should look like 1d20+5, 2d6, or d8-1");
-      return;
-    }
-    showError("action-error", "");
-    myActions.push({
-      id: crypto.randomUUID(),
-      icon: $("act-icon").value.trim(),
-      name: $("act-name").value.trim(),
-      formula,
-      stat: $("act-stat").value,
-      gif: $("act-gif").value.trim(),
-    });
+// "+ Add action" only offers actions from the GM's World Formula library.
+function renderPicker() {
+  const select = $("lib-pick");
+  const have = new Set(myActions.filter((r) => r.libId).map((r) => r.libId));
+  const choices = library.filter((l) => !have.has(l.id));
+  select.innerHTML = "";
+  choices.forEach((l) => {
+    const o = document.createElement("option");
+    o.value = l.id;
+    o.textContent = `${l.name}  (${typeLabel(l.type)})`;
+    select.append(o);
+  });
+  $("lib-add").disabled = choices.length === 0;
+  $("lib-empty").textContent =
+    library.length === 0
+      ? "No actions in the library yet. The GM makes them in the World Formula panel."
+      : choices.length === 0 ? "You've added every action in the library." : "";
+}
+
+function setupActionPicker() {
+  $("lib-add").onclick = () => {
+    const id = $("lib-pick").value;
+    if (!id) return;
+    myActions.push({ id: crypto.randomUUID(), libId: id });
     save(ACTIONS_KEY, myActions);
     renderActions();
-    $("action-form").reset();
+    renderPicker();
   };
 }
 
@@ -489,7 +450,13 @@ OBR.onReady(async () => {
   // Load shared initiative and keep it in sync
   const meta = await OBR.room.getMetadata();
   if (meta[INIT_KEY]) initiative = meta[INIT_KEY];
+  if (Array.isArray(meta[LIB_KEY])) library = meta[LIB_KEY];
   OBR.room.onMetadataChange((m) => {
+    if (Array.isArray(m[LIB_KEY])) {
+      library = m[LIB_KEY];
+      renderActions();
+      renderPicker();
+    }
     if (m[INIT_KEY]) {
       initiative = m[INIT_KEY];
       renderInitiative();
@@ -498,14 +465,18 @@ OBR.onReady(async () => {
 
   // Receive chat messages
   loadList(CHAT_KEY, []).forEach(renderChatMessage);
-  OBR.broadcast.onMessage(CHAT_CHANNEL, (event) => addChat(event.data));
+  OBR.broadcast.onMessage(CHAT_CHANNEL, (event) => {
+    addChat(event.data);
+    playSound(event.data.sound); // sound effects play for everyone
+  });
 
   setupTabs();
   setupInitiativeControls();
-  setupActionForm();
+  setupActionPicker();
   setupItemForm();
   renderInitiative();
   renderActions();
+  renderPicker();
   renderStats();
   renderInventory();
 });

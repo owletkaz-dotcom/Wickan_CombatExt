@@ -35,3 +35,9 @@ Profile > Extensions > Add Custom Extension, then paste:
 ## If something looks old
 Pages are cached by browsers for up to about 10 minutes after a change. Wait, then press
 F5 and Ctrl + F5 in Owlbear. The version label tells you which files are loaded.
+
+## World Formula (GM only) and sounds
+- The GM sees a small "World Formula" panel next to the combat bar. Click its □ to open it.
+- Make actions there: Dice roll, Attack + damage, Roll table (text/images), Dice with conditions.
+- Players add them from Combat tab > "+ Add action". Edits by the GM show up live.
+- Sounds: pick a built-in one (Gunshot, Explosion...) or use your own file: drop it in the `sounds` folder, commit/push, then type `sounds/yourfile.mp3`. Links to https://...mp3 also work.
