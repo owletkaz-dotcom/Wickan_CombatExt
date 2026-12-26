@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Marks &amp; Cards pop-up</title>
+  <link rel="stylesheet" href="theme.css?v=16" />
+  <style>
+    /* A small message that fades in, waits, then fades out. See theme.css for colors. */
+    html, body { margin: 0; background: transparent; overflow: hidden; }
+    body { padding: 4px; font: 14px/1.35 system-ui, sans-serif; }
+    #toast {
+      box-sizing: border-box; height: 56px; padding: 0 14px;
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      background: var(--accent-deep); color: var(--text);
+      border: 1px solid var(--accent); border-radius: 10px;
+      font-weight: 600; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      opacity: 0; animation: toast var(--ms, 1000ms) ease both;
+    }
+    @keyframes toast {
+      0%   { opacity: 0; transform: translateY(8px); }
+      12%  { opacity: 1; transform: none; }
+      85%  { opacity: 1; transform: none; }
+      100% { opacity: 0; transform: translateY(-4px); }
+    }
+    @media (prefers-reduced-motion: reduce) { #toast { animation-name: none; opacity: 1; } }
+  </style>
+</head>
+<body>
+  <div id="toast"></div>
+  <script>
+    var q = new URLSearchParams(location.search);
+    document.getElementById("toast").textContent = q.get("text") || "";
+    var ms = Math.max(300, Math.min(10000, Number(q.get("ms")) || 1000));
+    document.documentElement.style.setProperty("--ms", ms + "ms");
+  </script>
+</body>
+</html>

@@ -29,7 +29,7 @@ const BOTTOM_OFFSET = 80;  // keeps room for Owlbear's menu button at the bottom
 const HIDE_PAPER = false;
 
 // These pages sit in the same folder as this file. "?t=" makes the page itself
-// always load fresh. (The scripts inside them use ?v=15: bump it when you update files.)
+// always load fresh. (The scripts inside them use ?v=16: bump it when you update files.)
 const stamp = () => Date.now();
 const BAR_URL = () => new URL(`index.html?t=${stamp()}`, import.meta.url).href;
 const STRIP_URL = () => new URL(`initiative.html?t=${stamp()}`, import.meta.url).href;
@@ -132,13 +132,13 @@ export async function setStripWanted(on) {
 // Pages on the same website can talk to each other directly with a BroadcastChannel.
 // The sword icon uses it to tell the background page and the bar to hide or show.
 const CHANNEL = "com.example.combat/toggle";
-export function announce(cmd) {
-  try { const c = new BroadcastChannel(CHANNEL); c.postMessage({ cmd }); setTimeout(() => c.close(), 500); } catch {}
+export function announce(cmd, extra = {}) {
+  try { const c = new BroadcastChannel(CHANNEL); c.postMessage({ cmd, ...extra }); setTimeout(() => c.close(), 500); } catch {}
 }
 export function listenForToggle(onCmd) {
   try {
     const c = new BroadcastChannel(CHANNEL);
-    c.onmessage = (ev) => onCmd(ev.data && ev.data.cmd);
+    c.onmessage = (ev) => onCmd(ev.data && ev.data.cmd, ev.data);
   } catch {}
 }
 
@@ -154,4 +154,39 @@ export async function minimizeAll() {
 export async function restoreAll() {
   await Promise.allSettled([closeMain()]);
   await showAll();
+}
+
+// ----- Pop-up messages in the bottom-right corner of the Owlbear screen -----
+// The bar asks the background page to show one (see showToast), because the bar itself
+// is too small to hold it. Each one closes itself after "ms" milliseconds.
+const TOAST_ID = "com.example.combat/toast";
+const TOAST_WIDTH = 300;
+const TOAST_HEIGHT = 64;
+const TOAST_MARGIN = 24; // distance from the screen's right and bottom edges
+let toastTimer = null;
+
+export function showToast(text, ms = 1000) {
+  announce("toast", { text: String(text), ms });
+}
+
+export async function openToast(text, ms) {
+  let width = 1200, height = 800;
+  try { width = await OBR.viewport.getWidth(); height = await OBR.viewport.getHeight(); } catch {}
+  try { await OBR.popover.close(TOAST_ID); } catch {}
+  const url = new URL(`toast.html?t=${stamp()}&ms=${ms}&text=${encodeURIComponent(text)}`, import.meta.url).href;
+  await OBR.popover.open({
+    id: TOAST_ID,
+    url,
+    width: TOAST_WIDTH,
+    height: TOAST_HEIGHT,
+    anchorReference: "POSITION",
+    anchorPosition: { left: Math.max(0, width - TOAST_WIDTH - TOAST_MARGIN), top: Math.max(0, height - TOAST_HEIGHT - TOAST_MARGIN) },
+    anchorOrigin: { horizontal: "LEFT", vertical: "TOP" },
+    transformOrigin: { horizontal: "LEFT", vertical: "TOP" },
+    marginThreshold: 0,
+    hidePaper: true,
+    disableClickAway: true,
+  });
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => OBR.popover.close(TOAST_ID).catch(() => {}), ms + 500);
 }

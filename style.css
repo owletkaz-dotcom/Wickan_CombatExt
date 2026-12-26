@@ -101,7 +101,6 @@ header h2 { margin: 0; flex: 1; }
 .init-actions #init-tokens { flex: 1; }
 .init-actions #init-number { width: 44px; flex: 0 0 44px; text-align: center; padding: 6px 2px; }
 #initiative[hidden] { display: none; }
-#init-error { margin-top: 4px; }
 
 /* ---------- Board ---------- */
 #initiative { padding-bottom: 4px; }
@@ -218,14 +217,6 @@ header h2 { margin: 0; flex: 1; }
   100% { filter: grayscale(1) brightness(0.5); transform: rotate(18deg) translateY(22px) scale(0.8); opacity: 0; }
 }
 .card.wilt { animation: wilt 0.8s ease-in forwards; transform-origin: bottom center; pointer-events: none; }
-/* announcement toast (top of the board) */
-#notice {
-  position: absolute; left: 14px; right: 14px; top: 30px; z-index: 5;
-  padding: 6px 10px; border-radius: 8px; text-align: center; font-size: 12px; font-weight: 600;
-  background: var(--accent-deep); color: var(--text); border: 1px solid var(--accent);
-  opacity: 0; transform: translateY(-6px); pointer-events: none; transition: opacity 0.25s, transform 0.25s;
-}
-#notice.show { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
   .msg.enter, .msg.enter-card, .card.dealt { animation: none; }
   .card.burn, .card.wilt { animation-duration: 0.01s; }

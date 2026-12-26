@@ -1,9 +1,9 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice, renderMessage } from "./actions.js?v=15";
-import { normalize, endTurn, chances } from "./turns.js?v=15";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce } from "./bar.js?v=15";
+import { rollDice, renderMessage } from "./actions.js?v=16";
+import { normalize, endTurn, chances } from "./turns.js?v=16";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=16";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -99,8 +99,10 @@ function loadStats() {
 // ---------- Helpers ----------
 const $ = (id) => document.getElementById(id);
 
+// Warnings pop up in the bottom-right corner of the Owlbear screen for one second
+// (so they never squeeze the board). Empty text = nothing to show.
 function showError(id, text) {
-  $(id).textContent = text;
+  if (text) showToast(text, 1000);
 }
 
 // ---------- Page tabs ----------
@@ -305,16 +307,12 @@ function announceHand(kind, detail) {
   OBR.broadcast.sendMessage(NOTICE_CHANNEL, { who: playerName, kind, detail }, { destination: "ALL" }).catch(() => {});
 }
 
-let noticeTimer = null;
+// Hand announcements pop up in the bottom-right corner of the Owlbear screen for 4 seconds
 function showNotice(n) {
-  const box = $("notice");
-  box.textContent =
-    n.kind === "refill" ? `${n.who} refilled their hand (${n.detail} new)` : `${n.who} discarded a ${n.detail} card`;
-  box.classList.remove("show");
-  void box.offsetWidth; // restart the animation
-  box.classList.add("show");
-  clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => box.classList.remove("show"), 4000);
+  showToast(
+    n.kind === "refill" ? `${n.who} refilled their hand (${n.detail} new)` : `${n.who} discarded a ${n.detail} card`,
+    4000
+  );
 }
 
 function drawCards() {

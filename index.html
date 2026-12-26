@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Marks &amp; Cards</title>
-  <link rel="stylesheet" href="style.css?v=15" />
-  <link rel="stylesheet" href="theme.css?v=15" />
+  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="theme.css?v=16" />
 </head>
 <body class="bar-page">
   <script>if (/[?&]mini=1/.test(location.search)) document.body.classList.add("mini");</script>
@@ -16,7 +16,7 @@
     <button data-tab="sheet">Sheet</button>
     <button data-tab="inventory">Inventory</button>
     <button id="toggle-strip" class="tab-tool" title="Show or hide the initiative sidebar">◀ Initiative</button>
-    <span id="version" title="Version of these files. Click the toolbar (sword) icon to hide or show the whole bar.">v15</span>
+    <span id="version" title="Version of these files. Click the toolbar (sword) icon to hide or show the whole bar.">v16</span>
     <button id="minimize" class="win-btn" title="Minimize the bar (click again to bring it back)">&#8212;</button>
   </nav>
 
@@ -29,7 +29,6 @@
         <input type="text" id="init-number" inputmode="numeric" maxlength="3" placeholder="#" title="Initiative number. Leave empty to roll 1d20. Type a number, then press Add selected tokens, to set it yourself." />
         <button type="button" id="init-clear" title="Clear all">Clear</button>
       </div>
-      <p id="init-error" class="error"></p>
     </section>
 
     <!-- THE BOARD: where cards and rolls show up -->
@@ -42,7 +41,6 @@
         <div class="pane" id="pane-top"><div class="pane-label">Reactions</div><div class="pane-body" id="board-top"></div></div>
         <div class="pane" id="pane-bottom"><div class="pane-label" id="label-bottom">Turn</div><div class="pane-body" id="board-bottom"></div></div>
       </div>
-      <div id="notice" role="status" aria-live="polite"></div>
     </section>
 
     <!-- D20 + HAND -->
@@ -72,6 +70,6 @@
     <p class="hint">Nothing here yet.</p>
   </div>
 
-  <script type="module" src="main.js?v=15"></script>
+  <script type="module" src="main.js?v=16"></script>
 </body>
 </html>
