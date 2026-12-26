@@ -1,9 +1,9 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice, renderMessage } from "./actions.js?v=13";
-import { normalize, endTurn, chances } from "./turns.js?v=13";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce } from "./bar.js?v=13";
+import { rollDice, renderMessage } from "./actions.js?v=14";
+import { normalize, endTurn, chances } from "./turns.js?v=14";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce } from "./bar.js?v=14";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -36,7 +36,9 @@ OBR.onReady(() => {
 const NS = "com.example.combat";
 const INIT_KEY = `${NS}/initiative`;     // shared with everyone in the room
 const CHAT_CHANNEL = `${NS}/chat`;       // live messages between players
-const HAND_KEY = `${NS}/my-hand`;        // your cards, saved on YOUR browser only
+const HAND_KEY = `${NS}/my-hand`;        // your cards, saved on YOUR browser only (one hand per player)
+const NOTICE_CHANNEL = `${NS}/notice`;   // "Mira discarded a card" announcements for everyone
+let handKey = HAND_KEY;
 const STATS_KEY = `${NS}/my-stats`;      // saved on YOUR browser only
 const BOARD_KEY = `${NS}/my-board`;      // what happened this round, so hiding the bar doesn't wipe it
 const BOARD_LIMIT = 300;
@@ -70,7 +72,7 @@ let stats = loadStats();
 let playerName = "Player";
 
 function loadHand() {
-  const saved = load(HAND_KEY, null);
+  const saved = load(handKey, null);
   const hand = Array.isArray(saved) ? saved.slice(0, HAND_SIZE) : [];
   while (hand.length < HAND_SIZE) hand.push(null);
   return hand.map((c) => (c && CARD_TYPES.includes(c.sides) ? c : null));
@@ -248,10 +250,17 @@ function addToBoard(msg) {
   board.push(msg);
   board = board.slice(-BOARD_LIMIT);
   save(BOARD_KEY, board);
-  if (viewBack === 0 && msg.seq === initiative.seq) renderBoard();
+  if (viewBack === 0 && msg.seq === initiative.seq) {
+    // Add just the new card so only it animates
+    const log = $("board-log");
+    const el = renderMessage(msg);
+    el.classList.add(msg.card ? "enter-card" : "enter");
+    log.append(el);
+    log.scrollTop = log.scrollHeight;
+  }
 }
 
-async function postRoll(label, sides) {
+async function postRoll(label, sides, card = false) {
   const result = rollDice(`1d${sides}`);
   const msg = {
     who: playerName,
@@ -264,6 +273,7 @@ async function postRoll(label, sides) {
     statBonus: 0,
     total: result.total,
     seq: initiative.seq, // which turn this belongs to
+    card, // played from a hand (gets the card-play animation)
   };
   viewBack = 0; // always jump to the live board when you act
   // "ALL" = show for me and send to everyone else in the room
@@ -271,18 +281,50 @@ async function postRoll(label, sides) {
 }
 
 // ---------- D20 and your hand of cards ----------
-function drawCards() {
-  let drew = false;
-  hand = hand.map((c) => {
-    if (c) return c;
-    drew = true;
-    return { id: crypto.randomUUID(), sides: CARD_TYPES[Math.floor(Math.random() * CARD_TYPES.length)] };
-  });
-  if (drew) save(HAND_KEY, hand);
-  renderHand();
+// Everyone sees a short announcement when somebody discards or refills their hand.
+function announceHand(kind, detail) {
+  OBR.broadcast.sendMessage(NOTICE_CHANNEL, { who: playerName, kind, detail }, { destination: "ALL" }).catch(() => {});
 }
 
-function renderHand() {
+let noticeTimer = null;
+function showNotice(n) {
+  const box = $("notice");
+  box.textContent =
+    n.kind === "refill" ? `${n.who} refilled their hand (${n.detail} new)` : `${n.who} discarded a ${n.detail} card`;
+  box.classList.remove("show");
+  void box.offsetWidth; // restart the animation
+  box.classList.add("show");
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => box.classList.remove("show"), 4000);
+}
+
+function drawCards() {
+  let drawn = 0;
+  const fresh = new Set();
+  hand = hand.map((c, i) => {
+    if (c) return c;
+    drawn += 1;
+    fresh.add(i);
+    return { id: crypto.randomUUID(), sides: CARD_TYPES[Math.floor(Math.random() * CARD_TYPES.length)] };
+  });
+  if (drawn === 0) return;
+  save(handKey, hand);
+  renderHand(fresh);
+  announceHand("refill", drawn);
+}
+
+// Takes a card out of the hand with a little animation ("burn" when played, "wilt" when discarded)
+function removeCard(i, effect) {
+  hand[i] = null;
+  save(handKey, hand);
+  const slot = $("hand").children[i];
+  if (!slot) return renderHand();
+  slot.disabled = true;
+  slot.classList.add(effect);
+  setTimeout(renderHand, effect === "burn" ? 650 : 800);
+}
+
+function renderHand(fresh = new Set()) {
   const box = $("hand");
   box.innerHTML = "";
   hand.forEach((card, i) => {
@@ -293,15 +335,19 @@ function renderHand() {
       slot.disabled = true;
       slot.title = "Empty slot. Right-click the D20 to draw.";
     } else {
-      slot.className = "card";
-      slot.title = `D${card.sides} card. Left-click: play it. Right-click: discard it.`;
+      slot.className = fresh.has(i) ? "card dealt" : "card";
+      slot.title = `D${card.sides} card. Left-click: play it (uses it up). Right-click: discard it.`;
       slot.textContent = `D${card.sides}`;
-      slot.onclick = () => postRoll(`D${card.sides} card`, card.sides);
+      slot.onclick = () => {
+        if (slot.disabled) return;
+        removeCard(i, "burn"); // cards are used up when played
+        postRoll(`D${card.sides} card`, card.sides, true);
+      };
       slot.oncontextmenu = (e) => {
         e.preventDefault();
-        hand[i] = null;
-        save(HAND_KEY, hand);
-        renderHand();
+        if (slot.disabled) return;
+        removeCard(i, "wilt");
+        announceHand("discard", `D${card.sides}`);
       };
     }
     box.append(slot);
@@ -363,6 +409,11 @@ OBR.onReady(async () => {
       renderInitiative();
     }
   });
+
+  // One hand per player (so two players in one browser don't share cards)
+  handKey = `${HAND_KEY}/${OBR.player.id || ""}`;
+  hand = loadHand();
+  OBR.broadcast.onMessage(NOTICE_CHANNEL, (event) => showNotice(event.data));
 
   // Receive chat messages
   OBR.broadcast.onMessage(CHAT_CHANNEL, (event) => addToBoard(event.data));

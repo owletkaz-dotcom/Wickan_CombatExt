@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Marks &amp; Cards</title>
-  <link rel="stylesheet" href="style.css?v=13" />
-  <link rel="stylesheet" href="theme.css?v=13" />
+  <link rel="stylesheet" href="style.css?v=14" />
+  <link rel="stylesheet" href="theme.css?v=14" />
 </head>
 <body class="bar-page">
   <script>if (/[?&]mini=1/.test(location.search)) document.body.classList.add("mini");</script>
@@ -16,7 +16,7 @@
     <button data-tab="sheet">Sheet</button>
     <button data-tab="inventory">Inventory</button>
     <button id="toggle-strip" class="tab-tool" title="Show or hide the initiative sidebar">◀ Initiative</button>
-    <span id="version" title="Version of these files. Click the toolbar (sword) icon to hide or show the whole bar.">v13</span>
+    <span id="version" title="Version of these files. Click the toolbar (sword) icon to hide or show the whole bar.">v14</span>
     <button id="minimize" class="win-btn" title="Minimize the bar (click again to bring it back)">&#8212;</button>
   </nav>
 
@@ -39,12 +39,13 @@
         <button type="button" id="board-live" hidden>Back to current turn</button>
       </div>
       <div id="board-log"></div>
+      <div id="notice" role="status" aria-live="polite"></div>
     </section>
 
     <!-- D20 + HAND -->
     <section id="bottom">
       <button type="button" id="d20" title="Left-click: roll a D20.  Right-click: draw cards to fill your empty hand slots.">D20</button>
-      <div id="hand" title="Left-click a card to play it. Right-click a card to discard it."></div>
+      <div id="hand" title="Left-click a card to play it (it is used up). Right-click a card to discard it."></div>
     </section>
 
     <!-- TURN CONTROLS -->
@@ -68,6 +69,6 @@
     <p class="hint">Nothing here yet.</p>
   </div>
 
-  <script type="module" src="main.js?v=13"></script>
+  <script type="module" src="main.js?v=14"></script>
 </body>
 </html>
