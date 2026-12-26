@@ -23,20 +23,24 @@
    Change a hex code, save, refresh. Every color in the bar comes from here.
    --------------------------------------------------------------------- */
 :root {
-  /* ---- BACKGROUNDS ---- */
-  --bg:    #1d1d2b;  /* the big background behind everything */
-  --panel: #272739;  /* cards: roll results, boxes, resting buttons, input fields */
-  --line:  #3a3a52;  /* thin borders and dividers */
+  /* ---- BACKGROUNDS (black and greys) ---- */
+  --bg:    #0e0e10;  /* the big background behind everything */
+  --panel: #1a1a1d;  /* cards: roll results, boxes, resting buttons, input fields */
+  --line:  #35353b;  /* thin borders and dividers */
 
   /* ---- TEXT ---- */
-  --text:  #e8e8f0;  /* normal text */
-  --muted: #9a9ab5;  /* small grey text: hints, labels, names under tokens */
+  --text:  #e6e6ea;  /* normal text */
+  --muted: #8d8d95;  /* small grey text: hints, labels, names under tokens */
 
-  /* ---- ACCENT: muted brown ---- */
-  --accent:       #a8825e;  /* buttons, current-turn highlight, number badges, equipped items */
-  --accent-light: #c9a982;  /* brighter brown for text: roll totals, the R1 round label */
-  --accent-deep:  #6b4f3a;  /* darker brown: soft glows and shadows */
-  --on-accent:    #1b1613;  /* text that sits ON a brown button (keep it dark) */
+  /* ---- ACCENT: silver ---- */
+  --accent:       #b4b8c0;  /* buttons, current-turn highlight, number badges */
+  --accent-light: #e0e3e9;  /* brighter silver for text: roll totals, the R1 round label */
+  --accent-deep:  #484a52;  /* dark grey-silver: cards in your hand, pop-ups, soft glows */
+  --on-accent:    #101012;  /* text that sits ON a silver button (keep it dark) */
+
+  /* ---- EFFECTS ---- */
+  --flash: #eef1f7;  /* the bright silver flash when a card is played */
+  --ash:   #9a9aa2;  /* the specks a discarded card crumbles into */
 
   /* ---- THEME TAG ----
      Shown after the version number in the bar's top-right corner (for example
@@ -48,8 +52,8 @@
 
 /* ---------------------------------------------------------------------
    2. WARM BACKGROUNDS  (optional)
-   Turns the dark blue-grey backgrounds into dark brown, so the whole bar
-   is brown instead of just the buttons.
+   An example of swapping the black/grey backgrounds for dark brown. Use it as
+   a template for any other background palette.
    --------------------------------------------------------------------- */
 @media (min-width: 99999px) { /* OFF: change 99999px to 0px to turn ON */
   :root {

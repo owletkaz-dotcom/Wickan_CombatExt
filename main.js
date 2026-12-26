@@ -1,9 +1,9 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice, renderMessage } from "./actions.js?v=16";
-import { normalize, endTurn, chances } from "./turns.js?v=16";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=16";
+import { rollDice, renderMessage } from "./actions.js?v=17";
+import { normalize, endTurn, chances } from "./turns.js?v=17";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=17";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -37,6 +37,7 @@ const NS = "com.example.combat";
 const INIT_KEY = `${NS}/initiative`;     // shared with everyone in the room
 const CHAT_CHANNEL = `${NS}/chat`;       // live messages between players
 const HAND_KEY = `${NS}/my-hand`;        // your cards, saved on YOUR browser only (one hand per player)
+const TALLY_KEY = `${NS}/my-action-count`; // GM only: actions this turn
 const NOTICE_CHANNEL = `${NS}/notice`;   // "Mira discarded a card" announcements for everyone
 let handKey = HAND_KEY;
 const STATS_KEY = `${NS}/my-stats`;      // saved on YOUR browser only
@@ -67,9 +68,11 @@ let initiative = normalize(null); // { round, activeId, list: [{ id, name, value
 // (actions that came from the old World Formula library are dropped)
 let hand = loadHand();
 let board = loadList(BOARD_KEY, []).filter((m) => Number.isFinite(m.seq)); // every roll, stamped with its turn
+let tally = load(TALLY_KEY, { seq: -1, n: 0 }); // GM only: { seq: which turn, n: actions so far }
 let viewBack = 0; // 0 = the live board, 1 = the previous turn, 2 = the one before...
 let stats = loadStats();
 let playerName = "Player";
+let isGM = false;
 let myId = ""; // my Owlbear player id (used to tell whose token / whose card it is)
 
 function loadHand() {
@@ -133,6 +136,7 @@ function renderInitiative() {
   $("prev-turn").disabled = initiative.history.length === 0;
   if (viewBack > initiative.history.length) viewBack = 0;
   renderBoard();
+  renderTracker();
 }
 
 // Add people and keep the list sorted (highest first). Whose turn it is doesn't change.
@@ -215,6 +219,25 @@ function setupInitiativeControls() {
     viewBack = 0;
     renderBoard();
   };
+}
+
+// ---------- GM action counter ----------
+// Counts what the player whose turn it is does: D20 rolls, cards played, discards, refills.
+// It starts again from 0 on every new turn. Only the GM's screen shows it.
+function renderTracker() {
+  if (tally.seq !== initiative.seq) tally = { seq: initiative.seq, n: 0 };
+  $("tracker").hidden = !isGM;
+  $("tracker").textContent = tally.n;
+}
+
+function countAction(seq, playerId) {
+  if (!isGM || seq !== initiative.seq) return;
+  const active = initiative.list.find((e) => e.id === initiative.activeId);
+  if (active && active.ownerId && playerId !== active.ownerId) return; // someone else's reaction
+  if (tally.seq !== initiative.seq) tally = { seq: initiative.seq, n: 0 };
+  tally.n += 1;
+  save(TALLY_KEY, tally);
+  renderTracker();
 }
 
 // ---------- The board ----------
@@ -304,11 +327,12 @@ async function postRoll(label, sides, card = false) {
 // ---------- D20 and your hand of cards ----------
 // Everyone sees a short announcement when somebody discards or refills their hand.
 function announceHand(kind, detail) {
-  OBR.broadcast.sendMessage(NOTICE_CHANNEL, { who: playerName, kind, detail }, { destination: "ALL" }).catch(() => {});
+  OBR.broadcast.sendMessage(NOTICE_CHANNEL, { who: playerName, kind, detail, seq: initiative.seq, playerId: myId }, { destination: "ALL" }).catch(() => {});
 }
 
 // Hand announcements pop up in the bottom-right corner of the Owlbear screen for 4 seconds
 function showNotice(n) {
+  countAction(n.seq, n.playerId);
   showToast(
     n.kind === "refill" ? `${n.who} refilled their hand (${n.detail} new)` : `${n.who} discarded a ${n.detail} card`,
     4000
@@ -330,7 +354,9 @@ function drawCards() {
   announceHand("refill", drawn);
 }
 
-// Takes a card out of the hand with a little animation ("burn" when played, "wilt" when discarded)
+// Takes a card out of the hand with a little animation:
+//   "flash"  = played: flashes silver and fades out fast
+//   "ashing" = discarded: crumbles into ashes
 function removeCard(i, effect) {
   hand[i] = null;
   save(handKey, hand);
@@ -338,7 +364,28 @@ function removeCard(i, effect) {
   if (!slot) return renderHand();
   slot.disabled = true;
   slot.classList.add(effect);
-  setTimeout(renderHand, effect === "burn" ? 650 : 800);
+  if (effect === "ashing") scatterAsh(slot);
+  setTimeout(renderHand, effect === "flash" ? 450 : 1150);
+}
+
+// Adds a cloud of tiny grey specks that drift down and fade, over the crumbling card
+function scatterAsh(slot) {
+  const w = slot.clientWidth, h = slot.clientHeight;
+  for (let k = 0; k < 36; k++) {
+    const p = document.createElement("span");
+    const size = 2 + Math.random() * 4;
+    p.className = "ash";
+    p.style.width = `${size}px`;
+    p.style.height = `${size * (0.6 + Math.random() * 0.8)}px`;
+    p.style.left = `${Math.random() * (w - size)}px`;
+    p.style.top = `${Math.random() * (h - size)}px`;
+    p.style.setProperty("--dx", `${(Math.random() - 0.5) * 36}px`);
+    p.style.setProperty("--dy", `${14 + Math.random() * 46}px`);
+    p.style.setProperty("--r", `${(Math.random() - 0.5) * 360}deg`);
+    p.style.setProperty("--t", `${0.7 + Math.random() * 0.6}s`);
+    p.style.setProperty("--delay", `${Math.random() * 0.3}s`);
+    slot.append(p);
+  }
 }
 
 function renderHand(fresh = new Set()) {
@@ -357,13 +404,13 @@ function renderHand(fresh = new Set()) {
       slot.textContent = `D${card.sides}`;
       slot.onclick = () => {
         if (slot.disabled) return;
-        removeCard(i, "burn"); // cards are used up when played
+        removeCard(i, "flash"); // cards are used up when played
         postRoll(`D${card.sides} card`, card.sides, true);
       };
       slot.oncontextmenu = (e) => {
         e.preventDefault();
         if (slot.disabled) return;
-        removeCard(i, "wilt");
+        removeCard(i, "ashing");
         announceHand("discard", `D${card.sides}`);
       };
     }
@@ -416,6 +463,7 @@ function renderStats() {
 OBR.onReady(async () => {
   playerName = await OBR.player.getName();
   myId = OBR.player.id || "";
+  try { isGM = (await OBR.player.getRole()) === "GM"; } catch {}
 
   // Load shared initiative and keep it in sync
   const meta = await OBR.room.getMetadata();
@@ -434,12 +482,16 @@ OBR.onReady(async () => {
   OBR.broadcast.onMessage(NOTICE_CHANNEL, (event) => showNotice(event.data));
 
   // Receive chat messages
-  OBR.broadcast.onMessage(CHAT_CHANNEL, (event) => addToBoard(event.data));
+  OBR.broadcast.onMessage(CHAT_CHANNEL, (event) => {
+    addToBoard(event.data);
+    countAction(event.data.seq, event.data.playerId);
+  });
 
   setupTabs();
   setupInitiativeControls();
   setupHandControls();
   renderInitiative();
+  renderTracker();
   renderHand();
   renderStats();
 });

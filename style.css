@@ -153,7 +153,7 @@ header h2 { margin: 0; flex: 1; }
 .stat input {
   width: 100%; height: 64px;
   text-align: center; font-size: 22px; font-weight: 700;
-  background: #111118; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
   -moz-appearance: textfield;
 }
 .stat input::-webkit-outer-spin-button,
@@ -192,32 +192,46 @@ header h2 { margin: 0; flex: 1; }
 /* a roll appearing on the board */
 @keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .msg.enter { animation: enter 0.25s ease-out; }
-/* a card being played: rises up from the hand with a glow */
-@keyframes enter-card {
-  0%   { opacity: 0; transform: translateY(70px) scale(0.6) rotate(-4deg); box-shadow: 0 0 0 0 var(--accent-light); }
-  60%  { opacity: 1; transform: translateY(-4px) scale(1.04); box-shadow: 0 0 18px 4px var(--accent-light); }
-  100% { transform: none; box-shadow: 0 0 0 0 transparent; }
+/* a card being played shows up on the board as a quick silver flash */
+@keyframes flash-overlay { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes enter-card { 0% { opacity: 0; transform: scale(0.97); } 20% { opacity: 1; transform: none; } }
+.msg.enter-card { position: relative; animation: enter-card 0.5s ease-out; }
+.msg.enter-card::after {
+  content: ""; position: absolute; inset: 0; border-radius: 8px; pointer-events: none;
+  background: var(--flash); box-shadow: 0 0 18px 4px var(--flash);
+  animation: flash-overlay 0.55s ease-out forwards;
 }
-.msg.enter-card { animation: enter-card 0.6s ease-out; }
 /* a card dealt into the hand */
 @keyframes dealt { from { opacity: 0; transform: translateY(-14px) scale(0.8); } to { opacity: 1; transform: none; } }
 .card.dealt { animation: dealt 0.3s ease-out; }
-/* a played card burning away */
-@keyframes burn {
-  0%   { filter: brightness(1) saturate(1); transform: none; opacity: 1; }
-  25%  { filter: brightness(2.2) saturate(2) hue-rotate(-20deg); box-shadow: 0 0 16px 4px #ff9a3c; }
-  70%  { filter: brightness(0.4) sepia(1); transform: scale(0.95) translateY(-6px); opacity: 0.6; }
-  100% { filter: brightness(0) ; transform: scale(0.7) translateY(-14px); opacity: 0; }
+/* a played card flashes silver in the hand, then fades out fast */
+@keyframes flash-out {
+  0%   { opacity: 1; transform: none; }
+  30%  { opacity: 1; background: var(--flash); color: var(--on-accent); border-color: var(--flash); box-shadow: 0 0 16px 4px var(--flash); transform: scale(1.06); }
+  100% { opacity: 0; background: var(--flash); color: var(--on-accent); border-color: var(--flash); transform: scale(1); }
 }
-.card.burn { animation: burn 0.65s ease-in forwards; pointer-events: none; }
-/* a discarded card wilting */
-@keyframes wilt {
-  0%   { filter: none; transform: none; opacity: 1; }
-  50%  { filter: grayscale(0.8) brightness(0.8); transform: rotate(8deg) translateY(4px) scaleY(0.92); }
-  100% { filter: grayscale(1) brightness(0.5); transform: rotate(18deg) translateY(22px) scale(0.8); opacity: 0; }
+.card.flash { animation: flash-out 0.4s ease-out forwards; pointer-events: none; }
+/* a discarded card crumbles into ashes (the specks are added by main.js) */
+@keyframes ash-card { 0% { opacity: 1; filter: none; } 100% { opacity: 0; filter: grayscale(1) brightness(0.5); } }
+.card.ashing { position: relative; overflow: visible; color: transparent; animation: ash-card 0.6s ease-in forwards; pointer-events: none; }
+@keyframes ash-fall {
+  0%   { opacity: 0.95; transform: translate(0, 0) rotate(0deg); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--r)); }
 }
-.card.wilt { animation: wilt 0.8s ease-in forwards; transform-origin: bottom center; pointer-events: none; }
+.ash {
+  position: absolute; pointer-events: none; background: var(--ash);
+  animation: ash-fall var(--t, 0.9s) ease-in var(--delay, 0s) forwards;
+}
 @media (prefers-reduced-motion: reduce) {
   .msg.enter, .msg.enter-card, .card.dealt { animation: none; }
-  .card.burn, .card.wilt { animation-duration: 0.01s; }
+  .card.flash, .card.ashing, .msg.enter-card::after { animation-duration: 0.01s; }
+  .ash { display: none; }
 }
+
+/* ---------- GM action counter (bottom-right corner, only shown to the GM) ---------- */
+#tracker {
+  position: fixed; right: 10px; bottom: 5px; z-index: 3;
+  min-width: 18px; text-align: center; font-size: 11px; font-weight: 600;
+  color: var(--muted); opacity: 0.55; pointer-events: none;
+}
+#tracker[hidden] { display: none; }
