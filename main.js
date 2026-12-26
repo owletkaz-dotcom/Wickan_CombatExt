@@ -1,8 +1,9 @@
-// Combat Hotbar - starter extension for Owlbear Rodeo
+// Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { LIB_KEY, rollDice, buildMessage, renderMessage, makeIcon, playSound, typeLabel } from "./actions.js?v=11";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce } from "./bar.js?v=11";
+import { rollDice, renderMessage, makeIcon } from "./actions.js?v=12";
+import { normalize, endTurn, chances } from "./turns.js?v=12";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce } from "./bar.js?v=12";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -37,7 +38,6 @@ const INIT_KEY = `${NS}/initiative`;     // shared with everyone in the room
 const CHAT_CHANNEL = `${NS}/chat`;       // live messages between players
 const ACTIONS_KEY = `${NS}/my-actions`;  // saved on YOUR browser only
 const STATS_KEY = `${NS}/my-stats`;      // saved on YOUR browser only
-const ITEMS_KEY = `${NS}/my-items`;      // saved on YOUR browser only
 const CHAT_KEY = `${NS}/my-chat`;        // last few rolls, so hiding the bar doesn't wipe them
 const CHAT_HISTORY_LIMIT = 40;
 
@@ -63,16 +63,10 @@ const DEFAULT_ACTIONS = [
   { id: "a3", icon: "🛡️", name: "Defend", formula: "1d12", stat: "", gif: "" },
 ];
 
-const DEFAULT_ITEMS = [
-  { id: "i1", icon: "🗡️", name: "Iron Sword", formula: "1d6", stat: "STR", gif: "", equipped: false },
-  { id: "i2", icon: "🏹", name: "Short Bow", formula: "1d6", stat: "AGI", gif: "", equipped: false },
-];
-
 // ---------- State ----------
-let initiative = { round: 1, turn: 0, list: [] }; // list = [{ id, name, value, tokenId? }]
-let myActions = loadList(ACTIONS_KEY, DEFAULT_ACTIONS);
-let library = []; // the GM's action library (World Formula panel), shared by the room
-let items = loadList(ITEMS_KEY, DEFAULT_ITEMS);
+let initiative = normalize(null); // { round, activeId, list: [{ id, name, value, tokenId?, done }] }
+// (actions that came from the old World Formula library are dropped)
+let myActions = loadList(ACTIONS_KEY, DEFAULT_ACTIONS).filter((a) => !a.libId);
 let stats = loadStats();
 let playerName = "Player";
 
@@ -122,22 +116,21 @@ async function saveInitiative() {
 // The list of portraits itself lives in the narrow strip (initiative.js).
 // Here we only show the round and whose turn it is.
 function renderInitiative() {
+  const left = initiative.list.filter((e) => !e.done).length;
   $("round").textContent = `Round ${initiative.round}`;
-  const current = initiative.list[initiative.turn];
+  const current = initiative.list.find((e) => e.id === initiative.activeId);
   $("turn-line").textContent = current
-    ? `Turn: ${current.name} (${current.value})`
-    : "No one in the initiative yet.";
+    ? `Turn: ${current.name} (${current.value})  ·  ${left} left this round`
+    : initiative.list.length
+      ? "Press Start round to pick who goes first."
+      : "No one in the initiative yet.";
+  $("next-turn").textContent = current ? "End turn ▶" : "Start round ▶";
 }
 
-// Add people, keep the list sorted (highest first) and keep the same person's turn
+// Add people and keep the list sorted (highest first). Whose turn it is doesn't change.
 function addEntries(entries) {
-  const activeId = initiative.list[initiative.turn] && initiative.list[initiative.turn].id;
-  initiative.list.push(...entries);
+  initiative.list.push(...entries.map((e) => ({ ...e, done: false })));
   initiative.list.sort((a, b) => b.value - a.value);
-  if (activeId) {
-    const i = initiative.list.findIndex((e) => e.id === activeId);
-    initiative.turn = i >= 0 ? i : 0;
-  }
   return saveInitiative();
 }
 
@@ -193,16 +186,12 @@ function setupInitiativeControls() {
 
   $("next-turn").onclick = () => {
     if (initiative.list.length === 0) return;
-    initiative.turn += 1;
-    if (initiative.turn >= initiative.list.length) {
-      initiative.turn = 0;
-      initiative.round += 1;
-    }
+    initiative = endTurn(initiative); // greys out the finished token, randomly picks the next
     saveInitiative();
   };
 
   $("init-clear").onclick = () => {
-    initiative = { round: 1, turn: 0, list: [] };
+    initiative = normalize(null);
     saveInitiative();
   };
 }
@@ -223,28 +212,16 @@ function addChat(msg) {
 }
 
 // ---------- Hotbar ----------
-// The hotbar shows your equipped items first, then your own custom actions.
+// The hotbar shows your own custom actions.
 function renderActions() {
   const box = $("actions");
   box.innerHTML = "";
 
-  const equipped = items.filter((i) => i.equipped).map((i) => ({ ...i, fromItem: true }));
-  // Entries added from the library point at the library action (so GM edits show up live)
-  const fromLibrary = myActions
-    .filter((r) => r.libId)
-    .map((r) => {
-      const lib = library.find((l) => l.id === r.libId);
-      return lib ? { ...lib, id: r.id, fromLibrary: true } : null;
-    })
-    .filter(Boolean);
-  const own = myActions.filter((r) => !r.libId);
-  const everything = [...equipped, ...fromLibrary, ...own];
-
-  everything.forEach((a) => {
+  myActions.forEach((a) => {
     const btn = document.createElement("button");
-    btn.className = a.fromItem ? "action item" : "action";
+    btn.className = "action";
     const bonus = a.stat ? ` + ${a.stat}` : "";
-    btn.title = a.fromLibrary ? `${a.name} (${typeLabel(a.type)}: ${a.formula}${bonus})` : `${a.name} (${a.formula}${bonus})`;
+    btn.title = `${a.name} (${a.formula}${bonus})`;
     btn.append(makeIcon(a.icon));
 
     const label = document.createElement("small");
@@ -254,18 +231,11 @@ function renderActions() {
     const del = document.createElement("button");
     del.className = "del";
     del.textContent = "✕";
-    del.title = a.fromItem ? "Unequip" : "Delete action";
+    del.title = "Delete action";
     del.onclick = (e) => {
       e.stopPropagation();
-      if (a.fromItem) {
-        const it = items.find((o) => o.id === a.id);
-        if (it) it.equipped = false;
-        save(ITEMS_KEY, items);
-        renderInventory();
-      } else {
-        myActions = myActions.filter((o) => o.id !== a.id);
-        save(ACTIONS_KEY, myActions);
-      }
+      myActions = myActions.filter((o) => o.id !== a.id);
+      save(ACTIONS_KEY, myActions);
       renderActions();
     };
     btn.append(del);
@@ -276,11 +246,6 @@ function renderActions() {
 }
 
 async function useAction(a) {
-  if (a.fromLibrary) {
-    const msg = buildMessage(a, stats, playerName);
-    if (msg) await OBR.broadcast.sendMessage(CHAT_CHANNEL, msg, { destination: "ALL" });
-    return;
-  }
   const result = rollDice(a.formula);
   if (!result) return;
   const bonus = a.stat ? stats[a.stat] || 0 : 0;
@@ -300,33 +265,26 @@ async function useAction(a) {
   await OBR.broadcast.sendMessage(CHAT_CHANNEL, msg, { destination: "ALL" });
 }
 
-// "+ Add action" only offers actions from the GM's World Formula library.
-function renderPicker() {
-  const select = $("lib-pick");
-  const have = new Set(myActions.filter((r) => r.libId).map((r) => r.libId));
-  const choices = library.filter((l) => !have.has(l.id));
-  select.innerHTML = "";
-  choices.forEach((l) => {
-    const o = document.createElement("option");
-    o.value = l.id;
-    o.textContent = `${l.name}  (${typeLabel(l.type)})`;
-    select.append(o);
-  });
-  $("lib-add").disabled = choices.length === 0;
-  $("lib-empty").textContent =
-    library.length === 0
-      ? "No actions in the library yet. The GM makes them in the World Formula panel."
-      : choices.length === 0 ? "You've added every action in the library." : "";
-}
-
-function setupActionPicker() {
-  $("lib-add").onclick = () => {
-    const id = $("lib-pick").value;
-    if (!id) return;
-    myActions.push({ id: crypto.randomUUID(), libId: id });
+function setupActionForm() {
+  $("action-form").onsubmit = (e) => {
+    e.preventDefault();
+    const formula = $("act-formula").value.trim();
+    if (!rollDice(formula)) {
+      showError("action-error", "Dice format should look like 1d20+5, 2d6, or d8-1");
+      return;
+    }
+    showError("action-error", "");
+    myActions.push({
+      id: crypto.randomUUID(),
+      icon: $("act-icon").value.trim(),
+      name: $("act-name").value.trim(),
+      formula,
+      stat: $("act-stat").value,
+      gif: $("act-gif").value.trim(),
+    });
     save(ACTIONS_KEY, myActions);
     renderActions();
-    renderPicker();
+    $("action-form").reset();
   };
 }
 
@@ -362,121 +320,28 @@ function renderStats() {
   });
 }
 
-// ---------- Inventory ----------
-function renderInventory() {
-  const ul = $("item-list");
-  ul.innerHTML = "";
-
-  if (items.length === 0) {
-    const empty = document.createElement("li");
-    empty.className = "empty";
-    empty.textContent = "No items yet. Add one below.";
-    ul.append(empty);
-    return;
-  }
-
-  items.forEach((it) => {
-    const li = document.createElement("li");
-    if (it.equipped) li.className = "equipped";
-
-    const icon = document.createElement("span");
-    icon.className = "icon";
-    icon.append(makeIcon(it.icon));
-
-    const info = document.createElement("div");
-    info.className = "info";
-    const name = document.createElement("div");
-    name.className = "name";
-    name.textContent = it.name;
-    const detail = document.createElement("div");
-    detail.className = "detail";
-    detail.textContent = `${it.formula}${it.stat ? ` + ${it.stat}` : ""}`;
-    info.append(name, detail);
-
-    const equip = document.createElement("button");
-    equip.className = it.equipped ? "equip-btn on" : "equip-btn";
-    equip.textContent = it.equipped ? "Equipped" : "Equip";
-    equip.onclick = () => {
-      it.equipped = !it.equipped;
-      save(ITEMS_KEY, items);
-      renderInventory();
-      renderActions();
-    };
-
-    const del = document.createElement("button");
-    del.className = "x";
-    del.textContent = "✕";
-    del.title = "Delete item";
-    del.onclick = () => {
-      items = items.filter((o) => o.id !== it.id);
-      save(ITEMS_KEY, items);
-      renderInventory();
-      renderActions();
-    };
-
-    li.append(icon, info, equip, del);
-    ul.append(li);
-  });
-}
-
-function setupItemForm() {
-  $("item-form").onsubmit = (e) => {
-    e.preventDefault();
-    const formula = $("item-formula").value.trim();
-    if (!rollDice(formula)) {
-      showError("item-error", "Dice format should look like 1d6, 2d8+1, or d10-1");
-      return;
-    }
-    showError("item-error", "");
-    items.push({
-      id: crypto.randomUUID(),
-      icon: $("item-icon").value.trim(),
-      name: $("item-name").value.trim(),
-      formula,
-      stat: $("item-stat").value,
-      gif: $("item-gif").value.trim(),
-      equipped: false,
-    });
-    save(ITEMS_KEY, items);
-    renderInventory();
-    $("item-form").reset();
-  };
-}
-
 // ---------- Start ----------
 OBR.onReady(async () => {
   playerName = await OBR.player.getName();
 
   // Load shared initiative and keep it in sync
   const meta = await OBR.room.getMetadata();
-  if (meta[INIT_KEY]) initiative = meta[INIT_KEY];
-  if (Array.isArray(meta[LIB_KEY])) library = meta[LIB_KEY];
+  if (meta[INIT_KEY]) initiative = normalize(meta[INIT_KEY]);
   OBR.room.onMetadataChange((m) => {
-    if (Array.isArray(m[LIB_KEY])) {
-      library = m[LIB_KEY];
-      renderActions();
-      renderPicker();
-    }
     if (m[INIT_KEY]) {
-      initiative = m[INIT_KEY];
+      initiative = normalize(m[INIT_KEY]);
       renderInitiative();
     }
   });
 
   // Receive chat messages
   loadList(CHAT_KEY, []).forEach(renderChatMessage);
-  OBR.broadcast.onMessage(CHAT_CHANNEL, (event) => {
-    addChat(event.data);
-    playSound(event.data.sound); // sound effects play for everyone
-  });
+  OBR.broadcast.onMessage(CHAT_CHANNEL, (event) => addChat(event.data));
 
   setupTabs();
   setupInitiativeControls();
-  setupActionPicker();
-  setupItemForm();
+  setupActionForm();
   renderInitiative();
   renderActions();
-  renderPicker();
   renderStats();
-  renderInventory();
 });

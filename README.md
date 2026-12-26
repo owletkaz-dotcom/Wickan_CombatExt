@@ -1,8 +1,8 @@
-# Combat Hotbar (Owlbear Rodeo extension)
+# Marks & Cards (Owlbear Rodeo extension)
 
 A custom combat panel for Owlbear Rodeo: initiative shown as token portraits in a
 narrow sidebar, a hotbar of clickable action icons, a shared roll log, a stat sheet
-and an inventory whose equipped items appear on the hotbar.
+and an inventory page (empty for now).
 
 ## What each file does
 | File | What it is |
@@ -10,7 +10,8 @@ and an inventory whose equipped items appear on the hotbar.
 | `theme.css` | **How it looks.** Colors, frame art, button art, font. This is the file you edit. |
 | `preview.html` | A stand-in page to see `theme.css` changes instantly (see below). |
 | `style.css`, `strip.css` | The layout of the main bar and the initiative sidebar. |
-| `index.html`, `main.js` | The main bar: tabs, initiative buttons, roll log, hotbar, sheet, inventory. |
+| `index.html`, `main.js` | The main bar: tabs, initiative buttons, roll log, hotbar, sheet, inventory page. |
+| `turns.js` | The initiative turn rules (70% chance, grey-out, new round). |
 | `initiative.html`, `initiative.js` | The initiative sidebar with token portraits. |
 | `background.html`, `background.js` | Opens the bar when you enter the room and shows/hides it. |
 | `launcher.html`, `launcher.js` | What the sword icon runs: asks the background page to show/hide. |
@@ -36,8 +37,8 @@ Profile > Extensions > Add Custom Extension, then paste:
 Pages are cached by browsers for up to about 10 minutes after a change. Wait, then press
 F5 and Ctrl + F5 in Owlbear. The version label tells you which files are loaded.
 
-## World Formula (GM only) and sounds
-- The GM sees a small "World Formula" panel next to the combat bar. Click its □ to open it.
-- Make actions there: Dice roll, Attack + damage, Roll table (text/images), Dice with conditions.
-- Players add them from Combat tab > "+ Add action". Edits by the GM show up live.
-- Sounds: pick a built-in one (Gunshot, Explosion...) or use your own file: drop it in the `sounds` folder, commit/push, then type `sounds/yourfile.mp3`. Links to https://...mp3 also work.
+## Initiative rules
+- "Add selected tokens" rolls 1d20 for each selected token (or uses the number in the small box).
+- Press **Start round**: one token is picked at random. The highest number has a 70% chance; the other 30% is shared by the rest (higher numbers get more of it). Change the 70% at the top of `turns.js`.
+- **End turn** greys that token out for the rest of the round and randomly picks the next one.
+- When every token has played, the next round starts and everyone is un-greyed.

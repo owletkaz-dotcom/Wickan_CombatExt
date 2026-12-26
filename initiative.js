@@ -2,11 +2,12 @@
 // portrait, in turn order, with the current turn highlighted.
 // It reads the same shared initiative list that the main bar writes.
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
+import { normalize } from "./turns.js?v=12";
 
 const NS = "com.example.combat";
 const INIT_KEY = `${NS}/initiative`;
 
-let initiative = { round: 1, turn: 0, list: [] }; // list = [{ id, name, value, tokenId? }]
+let initiative = normalize(null); // { round, activeId, list: [{ id, name, value, tokenId?, done }] }
 let tokens = {};        // tokenId -> { image } (looked up live from the map)
 let lastSignature = ""; // used to avoid redrawing when nothing visible changed
 
@@ -59,13 +60,12 @@ function makePortrait(entry) {
 async function removeEntry(id) {
   // Read the latest list first so we never overwrite someone else's change
   const meta = await OBR.room.getMetadata();
-  const data = meta[INIT_KEY];
-  if (!data) return;
+  if (!meta[INIT_KEY]) return;
+  const data = normalize(meta[INIT_KEY]);
   const index = data.list.findIndex((e) => e.id === id);
   if (index < 0) return;
   data.list.splice(index, 1);
-  if (index < data.turn) data.turn -= 1;
-  if (data.turn >= data.list.length) data.turn = 0;
+  if (data.activeId === id) data.activeId = null; // the active token left: press Start round again
   await OBR.room.setMetadata({ [INIT_KEY]: data });
 }
 
@@ -86,8 +86,8 @@ function render() {
 
   initiative.list.forEach((entry, i) => {
     const li = document.createElement("li");
-    li.className = i === initiative.turn ? "entry active" : "entry";
-    li.title = `${entry.name} (${entry.value})`;
+    li.className = "entry" + (entry.id === initiative.activeId ? " active" : "") + (entry.done ? " done" : "");
+    li.title = `${entry.name} (${entry.value})` + (entry.done ? " - already played this round" : "");
 
     const num = document.createElement("span");
     num.className = "num";
@@ -115,7 +115,7 @@ function render() {
     ul.append(li);
   });
 
-  const active = ul.children[initiative.turn];
+  const active = ul.querySelector(".entry.active");
   if (active && active.scrollIntoView) active.scrollIntoView({ block: "nearest" });
 }
 
@@ -126,12 +126,12 @@ async function refresh() {
 
 OBR.onReady(async () => {
   const meta = await OBR.room.getMetadata();
-  if (meta[INIT_KEY]) initiative = meta[INIT_KEY];
+  if (meta[INIT_KEY]) initiative = normalize(meta[INIT_KEY]);
   await refresh();
 
   OBR.room.onMetadataChange(async (m) => {
     if (m[INIT_KEY]) {
-      initiative = m[INIT_KEY];
+      initiative = normalize(m[INIT_KEY]);
       await refresh();
     }
   });

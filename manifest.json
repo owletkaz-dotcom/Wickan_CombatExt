@@ -1,9 +1,9 @@
 {
-  "name": "Combat Hotbar",
-  "version": "0.2.1",
+  "name": "Marks & Cards",
+  "version": "0.3.0",
   "manifest_version": 1,
   "action": {
-    "title": "Combat bar",
+    "title": "Marks & Cards",
     "icon": "https://owletkaz-dotcom.github.io/Wickan_CombatExt/icon.svg",
     "popover": "https://owletkaz-dotcom.github.io/Wickan_CombatExt/launcher.html?v=4",
     "width": 220,
