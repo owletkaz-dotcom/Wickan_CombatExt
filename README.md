@@ -1,7 +1,7 @@
 # Marks & Cards (Owlbear Rodeo extension)
 
 A custom combat panel for Owlbear Rodeo: initiative shown as token portraits in a
-narrow sidebar, a hotbar of clickable action icons, a shared roll log, a stat sheet
+narrow sidebar, a shared Board for rolls and cards, a D20 and a hand of cards, a stat sheet
 and an inventory page (empty for now).
 
 ## What each file does
@@ -10,7 +10,7 @@ and an inventory page (empty for now).
 | `theme.css` | **How it looks.** Colors, frame art, button art, font. This is the file you edit. |
 | `preview.html` | A stand-in page to see `theme.css` changes instantly (see below). |
 | `style.css`, `strip.css` | The layout of the main bar and the initiative sidebar. |
-| `index.html`, `main.js` | The main bar: tabs, initiative buttons, roll log, hotbar, sheet, inventory page. |
+| `index.html`, `main.js` | The main bar: tabs, initiative buttons, roll log, board, D20 + hand of cards, sheet, inventory page. |
 | `turns.js` | The initiative turn rules (70% chance, grey-out, new round). |
 | `initiative.html`, `initiative.js` | The initiative sidebar with token portraits. |
 | `background.html`, `background.js` | Opens the bar when you enter the room and shows/hides it. |

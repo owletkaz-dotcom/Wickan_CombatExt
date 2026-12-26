@@ -103,40 +103,42 @@ header h2 { margin: 0; flex: 1; }
 #initiative[hidden] { display: none; }
 #init-error { margin-top: 4px; }
 
-/* ---------- Chat ---------- */
-#chat { flex: 1; min-height: 0; overflow: hidden; display: flex; }
-#chat-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-.msg { background: var(--panel); border-radius: 8px; padding: 6px 8px; }
+/* ---------- Board ---------- */
+#initiative { padding-bottom: 4px; }
+#board { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding: 6px 10px; }
+#board-caption { display: flex; align-items: center; gap: 8px; min-height: 24px; color: var(--muted); font-size: 12px; }
+#board-caption #turn-line { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#board-live { padding: 2px 8px; font-size: 11px; }
+#board-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; background: var(--panel); border-radius: 8px; padding: 6px; }
+.msg { background: var(--bg); border-radius: 8px; padding: 6px 8px; }
 .msg .who { color: var(--muted); font-size: 12px; }
 .msg .what { font-weight: 600; }
 .msg .detail { color: var(--muted); font-size: 12px; }
 .msg .total { font-size: 26px; font-weight: 800; color: var(--accent-light); }
 .msg img { max-width: 100%; max-height: 160px; border-radius: 6px; margin-top: 4px; display: block; }
 
-/* ---------- Hotbar ---------- */
-#hotbar { border-bottom: 0; max-height: 50%; overflow-y: auto; }
-#actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
-.action {
-  width: 56px; height: 56px; position: relative;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
-  font-size: 26px; padding: 0; color: var(--text);
+/* ---------- D20 + hand ---------- */
+#bottom { display: flex; gap: 8px; align-items: stretch; padding: 8px 10px; border-bottom: 0; }
+#d20 {
+  flex: 0 0 84px; height: 84px; font-size: 24px; font-weight: 800;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
 }
-.action:hover { border-color: var(--accent); }
-.action.item { border-color: var(--accent); } /* equipped items get a gold outline */
-.action small {
-  position: absolute; bottom: 1px; left: 0; right: 0;
-  font-size: 9px; color: var(--muted); font-weight: 400;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+#d20:hover { border-color: var(--accent); }
+#hand { flex: 1; display: flex; gap: 6px; background: var(--panel); border-radius: 10px; padding: 6px; min-width: 0; }
+.card {
+  flex: 1; min-width: 0; height: 72px; padding: 0;
+  font-size: 18px; font-weight: 800;
+  background: var(--accent-deep); color: var(--text);
+  border: 1px solid var(--accent); border-radius: 8px;
 }
-.action .del {
-  position: absolute; top: -6px; right: -6px; width: 18px; height: 18px;
-  border-radius: 50%; background: #c0392b; color: white; font-size: 11px;
-  padding: 0; display: none;
-}
-.action:hover .del { display: block; }
+.card:hover { border-color: var(--accent-light); }
+.card.empty { background: transparent; border: 1px dashed var(--line); cursor: default; }
+.card.empty:hover { filter: none; }
 
-summary { cursor: pointer; color: var(--muted); }
-#action-form, #item-form { display: grid; gap: 6px; margin-top: 6px; }
+/* ---------- Turn controls ---------- */
+#turnbar { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 6px 10px 10px; border-bottom: 0; }
+#turnbar #round { color: var(--text); font-size: 13px; }
+#turnbar button:disabled { opacity: 0.4; cursor: default; }
 
 /* ---------- Stat sheet ---------- */
 #stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
@@ -173,7 +175,6 @@ summary { cursor: pointer; color: var(--muted); }
 
 /* ---------- Image icons (when an icon is a picture instead of an emoji) ---------- */
 .icon-img { object-fit: contain; }
-.action .icon-img { width: 36px; height: 36px; margin-bottom: 10px; vertical-align: middle; pointer-events: none; }
 #item-list .icon .icon-img { width: 32px; height: 32px; vertical-align: middle; }
 .msg .what .icon-img { display: inline-block; width: auto; height: 1.3em; margin: 0; vertical-align: middle; }
 

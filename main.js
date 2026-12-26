@@ -1,9 +1,9 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice, renderMessage, makeIcon } from "./actions.js?v=12";
-import { normalize, endTurn, chances } from "./turns.js?v=12";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce } from "./bar.js?v=12";
+import { rollDice, renderMessage } from "./actions.js?v=13";
+import { normalize, endTurn, chances } from "./turns.js?v=13";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce } from "./bar.js?v=13";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -36,10 +36,14 @@ OBR.onReady(() => {
 const NS = "com.example.combat";
 const INIT_KEY = `${NS}/initiative`;     // shared with everyone in the room
 const CHAT_CHANNEL = `${NS}/chat`;       // live messages between players
-const ACTIONS_KEY = `${NS}/my-actions`;  // saved on YOUR browser only
+const HAND_KEY = `${NS}/my-hand`;        // your cards, saved on YOUR browser only
 const STATS_KEY = `${NS}/my-stats`;      // saved on YOUR browser only
-const CHAT_KEY = `${NS}/my-chat`;        // last few rolls, so hiding the bar doesn't wipe them
-const CHAT_HISTORY_LIMIT = 40;
+const BOARD_KEY = `${NS}/my-board`;      // what happened this round, so hiding the bar doesn't wipe it
+const BOARD_LIMIT = 300;
+
+// ----- The cards (placeholders for now: a card is just a die) -----
+const HAND_SIZE = 4;
+const CARD_TYPES = [10, 6, 5, 4, 3]; // D10, D6, D5, D4, D3
 
 const STAT_NAMES = ["STR", "AGI", "GRD", "VIS", "COG", "SKI"];
 
@@ -56,19 +60,21 @@ function save(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
 }
 
-// ---------- Starter data (only used the very first time) ----------
-const DEFAULT_ACTIONS = [
-  { id: "a1", icon: "⚔️", name: "Attack", formula: "1d20+5", stat: "", gif: "" },
-  { id: "a2", icon: "💥", name: "Damage", formula: "2d6+3", stat: "", gif: "" },
-  { id: "a3", icon: "🛡️", name: "Defend", formula: "1d12", stat: "", gif: "" },
-];
-
 // ---------- State ----------
 let initiative = normalize(null); // { round, activeId, list: [{ id, name, value, tokenId?, done }] }
 // (actions that came from the old World Formula library are dropped)
-let myActions = loadList(ACTIONS_KEY, DEFAULT_ACTIONS).filter((a) => !a.libId);
+let hand = loadHand();
+let board = loadList(BOARD_KEY, []).filter((m) => Number.isFinite(m.seq)); // every roll, stamped with its turn
+let viewBack = 0; // 0 = the live board, 1 = the previous turn, 2 = the one before...
 let stats = loadStats();
 let playerName = "Player";
+
+function loadHand() {
+  const saved = load(HAND_KEY, null);
+  const hand = Array.isArray(saved) ? saved.slice(0, HAND_SIZE) : [];
+  while (hand.length < HAND_SIZE) hand.push(null);
+  return hand.map((c) => (c && CARD_TYPES.includes(c.sides) ? c : null));
+}
 
 function loadList(key, fallback) {
   const saved = load(key, fallback);
@@ -110,21 +116,18 @@ function setupTabs() {
 
 // ---------- Initiative tracker ----------
 async function saveInitiative() {
+  pruneBoard();
   await OBR.room.setMetadata({ [INIT_KEY]: initiative });
 }
 
 // The list of portraits itself lives in the narrow strip (initiative.js).
 // Here we only show the round and whose turn it is.
 function renderInitiative() {
-  const left = initiative.list.filter((e) => !e.done).length;
   $("round").textContent = `Round ${initiative.round}`;
-  const current = initiative.list.find((e) => e.id === initiative.activeId);
-  $("turn-line").textContent = current
-    ? `Turn: ${current.name} (${current.value})  ·  ${left} left this round`
-    : initiative.list.length
-      ? "Press Start round to pick who goes first."
-      : "No one in the initiative yet.";
-  $("next-turn").textContent = current ? "End turn ▶" : "Start round ▶";
+  $("next-turn").textContent = initiative.activeId ? "Next turn" : "Start round";
+  $("prev-turn").disabled = initiative.history.length === 0;
+  if (viewBack > initiative.history.length) viewBack = 0;
+  renderBoard();
 }
 
 // Add people and keep the list sorted (highest first). Whose turn it is doesn't change.
@@ -186,105 +189,131 @@ function setupInitiativeControls() {
 
   $("next-turn").onclick = () => {
     if (initiative.list.length === 0) return;
+    viewBack = 0;
     initiative = endTurn(initiative); // greys out the finished token, randomly picks the next
     saveInitiative();
   };
 
   $("init-clear").onclick = () => {
-    initiative = normalize(null);
+    initiative = { ...normalize(null), seq: initiative.seq + 1 };
+    viewBack = 0;
     saveInitiative();
+  };
+
+  $("prev-turn").onclick = () => {
+    if (viewBack < initiative.history.length) viewBack += 1;
+    renderBoard();
+  };
+  $("board-live").onclick = () => {
+    viewBack = 0;
+    renderBoard();
   };
 }
 
-// ---------- Chat log ----------
-function renderChatMessage(msg) {
-  const log = $("chat-log");
-  log.append(renderMessage(msg));
+// ---------- The board ----------
+// Shows everything that happened in the turn you're looking at. When a turn ends the
+// board starts fresh (the old turn stays in history for "Prev turn"). History is
+// thrown away when a full round is complete.
+function viewedTurn() {
+  if (viewBack === 0) return { seq: initiative.seq, live: true };
+  const h = initiative.history[initiative.history.length - viewBack];
+  return { seq: h.seq, live: false, name: h.name };
+}
+
+function renderBoard() {
+  const view = viewedTurn();
+  const log = $("board-log");
+  log.innerHTML = "";
+  board.filter((m) => m.seq === view.seq).forEach((m) => log.append(renderMessage(m)));
   log.scrollTop = log.scrollHeight;
+
+  const active = initiative.list.find((e) => e.id === initiative.activeId);
+  $("turn-line").textContent = view.live
+    ? active
+      ? `Turn: ${active.name} (${active.value})`
+      : initiative.list.length ? "Press Start round" : "Add tokens to begin"
+    : `Round ${initiative.round} · ${view.name}'s turn (${viewBack} back)`;
+  $("board-live").hidden = view.live;
+}
+
+// Forget rolls from turns that are no longer in the live turn or this round's history
+function pruneBoard() {
+  const keep = new Set([initiative.seq, ...initiative.history.map((h) => h.seq)]);
+  board = board.filter((m) => keep.has(m.seq));
+  save(BOARD_KEY, board.slice(-BOARD_LIMIT));
 }
 
 // Show a new roll AND remember it (so it's still there if you hide/show the bar)
-function addChat(msg) {
-  renderChatMessage(msg);
-  const history = loadList(CHAT_KEY, []);
-  history.push(msg);
-  save(CHAT_KEY, history.slice(-CHAT_HISTORY_LIMIT));
+function addToBoard(msg) {
+  board.push(msg);
+  board = board.slice(-BOARD_LIMIT);
+  save(BOARD_KEY, board);
+  if (viewBack === 0 && msg.seq === initiative.seq) renderBoard();
 }
 
-// ---------- Hotbar ----------
-// The hotbar shows your own custom actions.
-function renderActions() {
-  const box = $("actions");
-  box.innerHTML = "";
-
-  myActions.forEach((a) => {
-    const btn = document.createElement("button");
-    btn.className = "action";
-    const bonus = a.stat ? ` + ${a.stat}` : "";
-    btn.title = `${a.name} (${a.formula}${bonus})`;
-    btn.append(makeIcon(a.icon));
-
-    const label = document.createElement("small");
-    label.textContent = a.name;
-    btn.append(label);
-
-    const del = document.createElement("button");
-    del.className = "del";
-    del.textContent = "✕";
-    del.title = "Delete action";
-    del.onclick = (e) => {
-      e.stopPropagation();
-      myActions = myActions.filter((o) => o.id !== a.id);
-      save(ACTIONS_KEY, myActions);
-      renderActions();
-    };
-    btn.append(del);
-
-    btn.onclick = () => useAction(a);
-    box.append(btn);
-  });
-}
-
-async function useAction(a) {
-  const result = rollDice(a.formula);
-  if (!result) return;
-  const bonus = a.stat ? stats[a.stat] || 0 : 0;
+async function postRoll(label, sides) {
+  const result = rollDice(`1d${sides}`);
   const msg = {
     who: playerName,
-    icon: a.icon,
-    label: a.name,
-    formula: a.formula,
-    gif: a.gif,
+    icon: "🎲",
+    label,
+    formula: `d${sides}`,
     rolls: result.rolls,
-    mod: result.mod,
-    statLabel: a.stat || "",
-    statBonus: bonus,
-    total: result.total + bonus,
+    mod: 0,
+    statLabel: "",
+    statBonus: 0,
+    total: result.total,
+    seq: initiative.seq, // which turn this belongs to
   };
+  viewBack = 0; // always jump to the live board when you act
   // "ALL" = show for me and send to everyone else in the room
   await OBR.broadcast.sendMessage(CHAT_CHANNEL, msg, { destination: "ALL" });
 }
 
-function setupActionForm() {
-  $("action-form").onsubmit = (e) => {
-    e.preventDefault();
-    const formula = $("act-formula").value.trim();
-    if (!rollDice(formula)) {
-      showError("action-error", "Dice format should look like 1d20+5, 2d6, or d8-1");
-      return;
+// ---------- D20 and your hand of cards ----------
+function drawCards() {
+  let drew = false;
+  hand = hand.map((c) => {
+    if (c) return c;
+    drew = true;
+    return { id: crypto.randomUUID(), sides: CARD_TYPES[Math.floor(Math.random() * CARD_TYPES.length)] };
+  });
+  if (drew) save(HAND_KEY, hand);
+  renderHand();
+}
+
+function renderHand() {
+  const box = $("hand");
+  box.innerHTML = "";
+  hand.forEach((card, i) => {
+    const slot = document.createElement("button");
+    slot.type = "button";
+    if (!card) {
+      slot.className = "card empty";
+      slot.disabled = true;
+      slot.title = "Empty slot. Right-click the D20 to draw.";
+    } else {
+      slot.className = "card";
+      slot.title = `D${card.sides} card. Left-click: play it. Right-click: discard it.`;
+      slot.textContent = `D${card.sides}`;
+      slot.onclick = () => postRoll(`D${card.sides} card`, card.sides);
+      slot.oncontextmenu = (e) => {
+        e.preventDefault();
+        hand[i] = null;
+        save(HAND_KEY, hand);
+        renderHand();
+      };
     }
-    showError("action-error", "");
-    myActions.push({
-      id: crypto.randomUUID(),
-      icon: $("act-icon").value.trim(),
-      name: $("act-name").value.trim(),
-      formula,
-      stat: $("act-stat").value,
-      gif: $("act-gif").value.trim(),
-    });
-    save(ACTIONS_KEY, myActions);
-    renderActions();
-    $("action-form").reset();
+    box.append(slot);
+  });
+}
+
+function setupHandControls() {
+  const d20 = $("d20");
+  d20.onclick = () => postRoll("D20", 20);
+  d20.oncontextmenu = (e) => {
+    e.preventDefault();
+    drawCards();
   };
 }
 
@@ -330,18 +359,18 @@ OBR.onReady(async () => {
   OBR.room.onMetadataChange((m) => {
     if (m[INIT_KEY]) {
       initiative = normalize(m[INIT_KEY]);
+      pruneBoard();
       renderInitiative();
     }
   });
 
   // Receive chat messages
-  loadList(CHAT_KEY, []).forEach(renderChatMessage);
-  OBR.broadcast.onMessage(CHAT_CHANNEL, (event) => addChat(event.data));
+  OBR.broadcast.onMessage(CHAT_CHANNEL, (event) => addToBoard(event.data));
 
   setupTabs();
   setupInitiativeControls();
-  setupActionForm();
+  setupHandControls();
   renderInitiative();
-  renderActions();
+  renderHand();
   renderStats();
 });

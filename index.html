@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Marks &amp; Cards</title>
-  <link rel="stylesheet" href="style.css?v=12" />
-  <link rel="stylesheet" href="theme.css?v=12" />
+  <link rel="stylesheet" href="style.css?v=13" />
+  <link rel="stylesheet" href="theme.css?v=13" />
 </head>
 <body class="bar-page">
   <script>if (/[?&]mini=1/.test(location.search)) document.body.classList.add("mini");</script>
@@ -16,56 +16,42 @@
     <button data-tab="sheet">Sheet</button>
     <button data-tab="inventory">Inventory</button>
     <button id="toggle-strip" class="tab-tool" title="Show or hide the initiative sidebar">◀ Initiative</button>
-    <span id="version" title="Version of these files. Click the toolbar (sword) icon to hide or show the whole bar.">v12</span>
+    <span id="version" title="Version of these files. Click the toolbar (sword) icon to hide or show the whole bar.">v13</span>
     <button id="minimize" class="win-btn" title="Minimize the bar (click again to bring it back)">&#8212;</button>
   </nav>
 
   <!-- PAGE 1: COMBAT -->
   <div id="tab-combat" class="tab active">
-    <!-- INITIATIVE TRACKER -->
+    <!-- INITIATIVE CONTROLS (the "Initiative" button in the tab row shows/hides this row) -->
     <section id="initiative">
-      <header>
-        <h2>Initiative</h2>
-        <span id="round">Round 1</span>
-        <button id="next-turn">Start round ▶</button>
-      </header>
-      <p id="turn-line" class="hint"></p>
       <div class="init-actions">
-        <button type="button" id="init-tokens" title="Select tokens on the map first. Each one rolls 1d20 for initiative (or uses the number in the small box).">＋ Add selected tokens</button>
+        <button type="button" id="init-tokens" title="Select tokens on the map first. Each one rolls 1d20 for initiative (or uses the number in the small box).">Add selected tokens</button>
         <input type="text" id="init-number" inputmode="numeric" maxlength="3" placeholder="#" title="Initiative number. Leave empty to roll 1d20. Type a number, then press Add selected tokens, to set it yourself." />
         <button type="button" id="init-clear" title="Clear all">Clear</button>
       </div>
       <p id="init-error" class="error"></p>
     </section>
 
-    <!-- CHAT / ROLL LOG -->
-    <section id="chat">
-      <div id="chat-log"></div>
+    <!-- THE BOARD: where cards and rolls show up -->
+    <section id="board">
+      <div id="board-caption">
+        <span id="turn-line"></span>
+        <button type="button" id="board-live" hidden>Back to current turn</button>
+      </div>
+      <div id="board-log"></div>
     </section>
 
-    <!-- ACTION HOTBAR -->
-    <section id="hotbar">
-      <div id="actions"></div>
-      <details>
-        <summary>+ Add action</summary>
-        <form id="action-form">
-          <input id="act-icon" placeholder="Icon: emoji or image file (sword.png)" required />
-          <input id="act-name" placeholder="Name (e.g. Sword Slash)" required />
-          <input id="act-formula" placeholder="Dice (e.g. 1d20+5)" required />
-          <select id="act-stat">
-            <option value="">No stat bonus</option>
-            <option value="STR">+ STR</option>
-            <option value="AGI">+ AGI</option>
-            <option value="GRD">+ GRD</option>
-            <option value="VIS">+ VIS</option>
-            <option value="COG">+ COG</option>
-            <option value="SKI">+ SKI</option>
-          </select>
-          <input id="act-gif" placeholder="Optional GIF link (https://...)" />
-          <p id="action-error" class="error"></p>
-          <button type="submit">Save action</button>
-        </form>
-      </details>
+    <!-- D20 + HAND -->
+    <section id="bottom">
+      <button type="button" id="d20" title="Left-click: roll a D20.  Right-click: draw cards to fill your empty hand slots.">D20</button>
+      <div id="hand" title="Left-click a card to play it. Right-click a card to discard it."></div>
+    </section>
+
+    <!-- TURN CONTROLS -->
+    <section id="turnbar">
+      <button type="button" id="prev-turn" title="Look back at the previous turn (this round only)">Prev turn</button>
+      <span id="round">Round 1</span>
+      <button type="button" id="next-turn">Start round</button>
     </section>
   </div>
 
@@ -82,6 +68,6 @@
     <p class="hint">Nothing here yet.</p>
   </div>
 
-  <script type="module" src="main.js?v=12"></script>
+  <script type="module" src="main.js?v=13"></script>
 </body>
 </html>

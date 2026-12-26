@@ -87,31 +87,28 @@
 
 
 /* ---------------------------------------------------------------------
-   4. HOTBAR BUTTONS - the square action icons.
+   4. D20 BUTTON AND CARDS.
    button.png is the normal look. The hover and pressed pictures are
    optional: delete those two rules if you only have one image.
    --------------------------------------------------------------------- */
 @media (min-width: 99999px) { /* OFF: change 99999px to 0px to turn ON */
-  .action {
+  .d20, .card {
     background: url("button.png") center / 100% 100% no-repeat;
     border: 0;
   }
-  .action:hover  { background-image: url("button-hover.png"); }
-  .action:active { background-image: url("button-pressed.png"); }
-  .action.item   { filter: drop-shadow(0 0 4px var(--accent)); }
+  .d20:hover, .card:hover   { background-image: url("button-hover.png"); }
+  .d20:active, .card:active { background-image: url("button-pressed.png"); }
 }
 
 
 /* ---------------------------------------------------------------------
-   5. OTHER BUTTONS - Next turn, Add selected tokens, Clear, Save, Equip.
+   5. OTHER BUTTONS - Prev turn, Next turn, Add selected tokens, Clear.
    Delete any rule you don't want.
    --------------------------------------------------------------------- */
 @media (min-width: 99999px) { /* OFF: change 99999px to 0px to turn ON */
   #next-turn,
-  .init-actions button,
-  #action-form button,
-  #item-form button,
-  .equip-btn {
+  #prev-turn,
+  .init-actions button {
     background: url("button-wide.png") center / 100% 100% no-repeat;
     color: #ffffff;
     border: 0;
