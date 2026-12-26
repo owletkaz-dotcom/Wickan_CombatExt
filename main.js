@@ -1,9 +1,9 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice, renderMessage } from "./actions.js?v=14";
-import { normalize, endTurn, chances } from "./turns.js?v=14";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce } from "./bar.js?v=14";
+import { rollDice, renderMessage } from "./actions.js?v=15";
+import { normalize, endTurn, chances } from "./turns.js?v=15";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce } from "./bar.js?v=15";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -70,6 +70,7 @@ let board = loadList(BOARD_KEY, []).filter((m) => Number.isFinite(m.seq)); // ev
 let viewBack = 0; // 0 = the live board, 1 = the previous turn, 2 = the one before...
 let stats = loadStats();
 let playerName = "Player";
+let myId = ""; // my Owlbear player id (used to tell whose token / whose card it is)
 
 function loadHand() {
   const saved = load(handKey, null);
@@ -178,6 +179,8 @@ async function addSelectedTokens() {
         tokenId: t.id,
         name: (t.text && t.text.plainText && t.text.plainText.trim()) || t.name || "Token",
         value: manual !== null ? manual : rollDice("1d20").total,
+        ownerId: myId,       // whoever pressed "Add selected tokens" owns the token
+        ownerName: playerName,
       }))
     );
     box.value = "";
@@ -217,24 +220,44 @@ function setupInitiativeControls() {
 // board starts fresh (the old turn stays in history for "Prev turn"). History is
 // thrown away when a full round is complete.
 function viewedTurn() {
-  if (viewBack === 0) return { seq: initiative.seq, live: true };
+  if (viewBack === 0) {
+    const active = initiative.list.find((e) => e.id === initiative.activeId);
+    return { seq: initiative.seq, live: true, ownerId: active && active.ownerId, ownerName: active && active.ownerName };
+  }
   const h = initiative.history[initiative.history.length - viewBack];
-  return { seq: h.seq, live: false, name: h.name };
+  return { seq: h.seq, live: false, name: h.name, ownerId: h.ownerId, ownerName: h.ownerName };
+}
+
+// The board has two halves:
+//   lower = what the player whose turn it is plays
+//   upper = reaction cards played by everyone else
+// (If we don't know who owns the token, everything goes in the lower half.)
+function isReaction(msg, view) {
+  return !!(view.ownerId && msg.playerId && msg.playerId !== view.ownerId);
+}
+
+function addToPane(msg, view, animate) {
+  const pane = $(isReaction(msg, view) ? "board-top" : "board-bottom");
+  const el = renderMessage(msg);
+  if (animate) el.classList.add(msg.card ? "enter-card" : "enter");
+  pane.append(el);
+  pane.scrollTop = pane.scrollHeight;
 }
 
 function renderBoard() {
   const view = viewedTurn();
-  const log = $("board-log");
-  log.innerHTML = "";
-  board.filter((m) => m.seq === view.seq).forEach((m) => log.append(renderMessage(m)));
-  log.scrollTop = log.scrollHeight;
+  $("board-top").innerHTML = "";
+  $("board-bottom").innerHTML = "";
+  board.filter((m) => m.seq === view.seq).forEach((m) => addToPane(m, view, false));
 
   const active = initiative.list.find((e) => e.id === initiative.activeId);
+  const owner = view.ownerName ? ` · ${view.ownerName}` : "";
   $("turn-line").textContent = view.live
     ? active
-      ? `Turn: ${active.name} (${active.value})`
+      ? `Turn: ${active.name} (${active.value})${owner}`
       : initiative.list.length ? "Press Start round" : "Add tokens to begin"
-    : `Round ${initiative.round} · ${view.name}'s turn (${viewBack} back)`;
+    : `Round ${initiative.round} · ${view.name}'s turn (${viewBack} back)${owner}`;
+  $("label-bottom").textContent = view.ownerName ? `${view.ownerName}'s turn` : "Turn";
   $("board-live").hidden = view.live;
 }
 
@@ -251,12 +274,7 @@ function addToBoard(msg) {
   board = board.slice(-BOARD_LIMIT);
   save(BOARD_KEY, board);
   if (viewBack === 0 && msg.seq === initiative.seq) {
-    // Add just the new card so only it animates
-    const log = $("board-log");
-    const el = renderMessage(msg);
-    el.classList.add(msg.card ? "enter-card" : "enter");
-    log.append(el);
-    log.scrollTop = log.scrollHeight;
+    addToPane(msg, viewedTurn(), true); // only the new card animates
   }
 }
 
@@ -264,6 +282,7 @@ async function postRoll(label, sides, card = false) {
   const result = rollDice(`1d${sides}`);
   const msg = {
     who: playerName,
+    playerId: myId, // who played it (decides upper or lower half of the board)
     icon: "🎲",
     label,
     formula: `d${sides}`,
@@ -398,6 +417,7 @@ function renderStats() {
 // ---------- Start ----------
 OBR.onReady(async () => {
   playerName = await OBR.player.getName();
+  myId = OBR.player.id || "";
 
   // Load shared initiative and keep it in sync
   const meta = await OBR.room.getMetadata();

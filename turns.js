@@ -55,7 +55,7 @@ export function endTurn(initiative, random = Math.random) {
   const active = next.list.find((e) => e.id === next.activeId);
   if (active) {
     active.done = true;
-    next.history.push({ seq: next.seq, name: active.name, value: active.value });
+    next.history.push({ seq: next.seq, name: active.name, value: active.value, ownerId: active.ownerId || "", ownerName: active.ownerName || "" });
   }
   next.seq += 1; // a new turn starts: the board is fresh
 

@@ -2,7 +2,7 @@
 // portrait, in turn order, with the current turn highlighted.
 // It reads the same shared initiative list that the main bar writes.
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { normalize } from "./turns.js?v=14";
+import { normalize } from "./turns.js?v=15";
 
 const NS = "com.example.combat";
 const INIT_KEY = `${NS}/initiative`;
@@ -87,7 +87,7 @@ function render() {
   initiative.list.forEach((entry, i) => {
     const li = document.createElement("li");
     li.className = "entry" + (entry.id === initiative.activeId ? " active" : "") + (entry.done ? " done" : "");
-    li.title = `${entry.name} (${entry.value})` + (entry.done ? " - already played this round" : "");
+    li.title = `${entry.name} (${entry.value})` + (entry.ownerName ? ` - ${entry.ownerName}` : "") + (entry.done ? " - already played this round" : "");
 
     const num = document.createElement("span");
     num.className = "num";
