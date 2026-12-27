@@ -1,11 +1,11 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=21";
-import { normalize, endTurn, chances } from "./turns.js?v=21";
-import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=21";
-import { CARDS, randomCardKind } from "./cards.js?v=21";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=21";
+import { rollDice } from "./actions.js?v=22";
+import { normalize, endTurn, chances } from "./turns.js?v=22";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=22";
+import { CARDS, randomCardKind, inDeck } from "./cards.js?v=22";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=22";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -50,6 +50,7 @@ const BOARD_LIMIT = 300;
 // ----- Rules per turn -----
 const DISCARDS_PER_TURN = 2;
 const REFILLS_PER_TURN = 1;
+const DEAL_STAGGER_MS = 70; // gap between cards appearing when you refill your hand
 const BOARD_CARD_LIMIT = 5; // cards allowed on one stage of the board
 
 // ----- The cards (see cards.js) -----
@@ -87,7 +88,7 @@ function loadHand() {
   const saved = load(handKey, null);
   const hand = Array.isArray(saved) ? saved.slice(0, HAND_SIZE) : [];
   while (hand.length < HAND_SIZE) hand.push(null);
-  return hand.map((c) => (c && CARDS[c.kind] ? c : null)); // cards from older versions are dropped
+  return hand.map((c) => (c && CARDS[c.kind] && inDeck(c.kind) ? c : null)); // cards that are gone (or not in the deck) are dropped
 }
 
 function loadList(key, fallback) {
@@ -300,7 +301,7 @@ function renderPlayedCard(msg, animate) {
   if (msg.fusion) el.classList.add("fused");
   const die = document.createElement("div");
   die.className = "die";
-  die.textContent = String(msg.label).replace(/ card$/, "");
+  die.textContent = msg.short || (CARDS[msg.kind] && CARDS[msg.kind].abbr) || msg.label;
   const num = document.createElement("div");
   num.className = "num";
   const who = document.createElement("div");
@@ -615,12 +616,14 @@ function renderHand(fresh = new Set()) {
       slot.title = "Empty slot. Right-click the D20 to draw.";
     } else {
       slot.className = fresh.has(i) ? "card dealt" : "card";
+      // newly dealt cards appear one after another, left to right
+      if (fresh.has(i)) slot.style.animationDelay = `${[...fresh].sort((a, b) => a - b).indexOf(i) * DEAL_STAGGER_MS}ms`;
       const def = CARDS[card.kind];
       slot.dataset.group = def.group;
       slot.title = `${def.name} (1D${def.sides}). ${def.info}\nLeft-click: play it (uses it up). Right-click: discard it.`;
       const name = document.createElement("span");
       name.className = "name";
-      name.textContent = def.name;
+      name.textContent = def.abbr;
       const die = document.createElement("span");
       die.className = "dice";
       die.textContent = `1D${def.sides}`;

@@ -121,7 +121,7 @@ header h2 { margin: 0; flex: 1; }
   background: var(--accent-deep); border: 1px solid var(--accent); border-radius: 8px;
 }
 .played.d20 { background: var(--bg); border-color: var(--accent-light); }
-.played .die { font-size: 9px; font-weight: 700; line-height: 1.1; text-align: center; overflow-wrap: anywhere; color: var(--muted); }
+.played .die { font-size: 13px; font-weight: 800; line-height: 1.1; text-align: center; overflow-wrap: anywhere; color: var(--muted); }
 .played .num { font-size: 28px; font-weight: 800; line-height: 1; color: var(--accent-light); font-variant-numeric: tabular-nums; }
 .played .who { max-width: 100%; font-size: 9px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .msg { background: var(--bg); border-radius: 8px; padding: 6px 8px; }
@@ -145,8 +145,8 @@ header h2 { margin: 0; flex: 1; }
   background: var(--accent-deep); color: var(--text);
   border: 1px solid var(--accent); border-radius: 8px;
 }
-.card .name { font-size: 9.5px; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; text-align: center; }
-.card .dice { font-size: 9px; opacity: 0.75; }
+.card .name { font-size: 22px; font-weight: 800; line-height: 1; text-align: center; }
+.card .dice { font-size: 10px; opacity: 0.8; }
 /* Auxiliary cards look a bit different from Attack cards */
 .card[data-group="aux"], .played[data-group="aux"] { background: var(--bg); border-color: var(--accent-light); }
 .card:hover { border-color: var(--accent-light); }
@@ -217,8 +217,8 @@ header h2 { margin: 0; flex: 1; }
   animation: flash-overlay 0.55s ease-out forwards;
 }
 /* a card dealt into the hand */
-@keyframes dealt { from { opacity: 0; transform: translateY(-14px) scale(0.8); } to { opacity: 1; transform: none; } }
-.card.dealt { animation: dealt 0.3s ease-out; }
+@keyframes dealt { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+.card.dealt { animation: dealt 0.22s ease-out both; }
 /* a played card flashes silver in the hand, then fades out fast */
 @keyframes flash-out {
   0%   { opacity: 1; transform: none; }

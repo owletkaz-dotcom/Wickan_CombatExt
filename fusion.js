@@ -8,7 +8,7 @@
 //
 // Results are added together. Only cards played by the SAME player in the SAME turn fuse.
 // Every successful fusion also gives that player one random card (see main.js).
-import { CARDS, MAX_STACK } from "./cards.js?v=21";
+import { CARDS, MAX_STACK } from "./cards.js?v=22";
 
 export const FUSION_WAIT_MS = 700;  // total wait (0.7 s) between playing a card and the fusion happening
 export const FUSION_PULSE_MS = 250; // the last part of that wait, when the cards about to merge pulse
@@ -25,7 +25,7 @@ export function planFusion(board, seq, playerId) {
     const take = singles(kind).slice(0, MAX_STACK - have);
     if (take.length >= 1 && have + take.length >= 2) {
       const count = have + take.length;
-      return build(group ? [group, ...take] : take, { kind, fusion, count, label: `${count}×${CARDS[kind].name}` });
+      return build(group ? [group, ...take] : take, { kind, fusion, count, label: `${count}×${CARDS[kind].name}`, short: `${count}×${CARDS[kind].abbr}` });
     }
   }
 
@@ -33,9 +33,9 @@ export function planFusion(board, seq, playerId) {
   const precision = singles("precision")[0];
   if (precision) {
     const trio = mine.find((m) => m.fusion === "stack-finesse" && m.count === MAX_STACK);
-    if (trio) return build([precision, trio], { kind: "precision", fusion: "precision", count: 4, label: "Precision+3×Finesse" });
+    if (trio) return build([precision, trio], { kind: "precision", fusion: "precision", count: 4, label: "Precision+3×Finesse", short: "P+3×F" });
     const strike = singles("strike")[0];
-    if (strike) return build([precision, strike], { kind: "precision", fusion: "precision", count: 2, label: "Precision+Strike" });
+    if (strike) return build([precision, strike], { kind: "precision", fusion: "precision", count: 2, label: "Precision+Strike", short: "P+S" });
   }
   return null;
 }
