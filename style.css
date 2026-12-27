@@ -108,11 +108,22 @@ header h2 { margin: 0; flex: 1; }
 #board-caption { display: flex; align-items: center; gap: 8px; min-height: 24px; color: var(--muted); font-size: 12px; }
 #board-caption #turn-line { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #board-live { padding: 2px 8px; font-size: 11px; }
-#board-log { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
-.pane { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--panel); border-radius: 8px; padding: 4px 6px 6px; }
-.pane-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; padding: 0 2px 3px; }
-.pane-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-#pane-top { border: 1px dashed var(--line); background: transparent; } /* reactions */
+#board-log { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--panel); border-radius: 8px; overflow: hidden; }
+.pane { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 4px 8px 6px; }
+.pane-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; padding: 0 2px 4px; }
+.pane-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-flow: row wrap; align-content: flex-start; gap: 8px; }
+#pane-top { border-bottom: 2px solid var(--line); } /* the line between reactions (above) and the current turn (below) */
+
+/* cards on the board */
+.played {
+  box-sizing: border-box; width: 58px; height: 80px; padding: 6px 2px 4px;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  background: var(--accent-deep); border: 1px solid var(--accent); border-radius: 8px;
+}
+.played.d20 { background: var(--bg); border-color: var(--accent-light); }
+.played .die { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); }
+.played .num { font-size: 28px; font-weight: 800; line-height: 1; color: var(--accent-light); font-variant-numeric: tabular-nums; }
+.played .who { max-width: 100%; font-size: 9px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .msg { background: var(--bg); border-radius: 8px; padding: 6px 8px; }
 .msg .who { color: var(--muted); font-size: 12px; }
 .msg .what { font-weight: 600; }
@@ -130,7 +141,7 @@ header h2 { margin: 0; flex: 1; }
 #hand { flex: 1; display: flex; gap: 6px; background: var(--panel); border-radius: 10px; padding: 6px; min-width: 0; }
 .card {
   flex: 1; min-width: 0; height: 72px; padding: 0;
-  font-size: 18px; font-weight: 800;
+  font-size: 16px; font-weight: 800;
   background: var(--accent-deep); color: var(--text);
   border: 1px solid var(--accent); border-radius: 8px;
 }
@@ -191,12 +202,12 @@ header h2 { margin: 0; flex: 1; }
 /* ---------- Effects (all plain CSS; easy to tweak) ---------- */
 /* a roll appearing on the board */
 @keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.msg.enter { animation: enter 0.25s ease-out; }
+.msg.enter, .played.enter { animation: enter 0.25s ease-out; }
 /* a card being played shows up on the board as a quick silver flash */
 @keyframes flash-overlay { 0% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes enter-card { 0% { opacity: 0; transform: scale(0.97); } 20% { opacity: 1; transform: none; } }
-.msg.enter-card { position: relative; animation: enter-card 0.5s ease-out; }
-.msg.enter-card::after {
+.played.enter-card, .msg.enter-card { position: relative; animation: enter-card 0.5s ease-out; }
+.played.enter-card::after, .msg.enter-card::after {
   content: ""; position: absolute; inset: 0; border-radius: 8px; pointer-events: none;
   background: var(--flash); box-shadow: 0 0 18px 4px var(--flash);
   animation: flash-overlay 0.55s ease-out forwards;
@@ -224,7 +235,7 @@ header h2 { margin: 0; flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .msg.enter, .msg.enter-card, .card.dealt { animation: none; }
-  .card.flash, .card.ashing, .msg.enter-card::after { animation-duration: 0.01s; }
+  .card.flash, .card.ashing, .played.enter-card::after, .msg.enter-card::after { animation-duration: 0.01s; }
   .ash { display: none; }
 }
 

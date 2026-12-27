@@ -1,9 +1,9 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice, renderMessage } from "./actions.js?v=17";
-import { normalize, endTurn, chances } from "./turns.js?v=17";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=17";
+import { rollDice } from "./actions.js?v=18";
+import { normalize, endTurn, chances } from "./turns.js?v=18";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=18";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -45,7 +45,7 @@ const BOARD_KEY = `${NS}/my-board`;      // what happened this round, so hiding 
 const BOARD_LIMIT = 300;
 
 // ----- The cards (placeholders for now: a card is just a die) -----
-const HAND_SIZE = 4;
+const HAND_SIZE = 5;
 const CARD_TYPES = [10, 6, 5, 4, 3]; // D10, D6, D5, D4, D3
 
 const STAT_NAMES = ["STR", "AGI", "GRD", "VIS", "COG", "SKI"];
@@ -261,11 +261,46 @@ function isReaction(msg, view) {
   return !!(view.ownerId && msg.playerId && msg.playerId !== view.ownerId);
 }
 
+// A played card (or D20 roll) on the board: a small card showing the die and the number.
+// New ones flash silver and their number rapidly counts up to the result.
+function renderPlayedCard(msg, animate) {
+  const el = document.createElement("div");
+  el.className = "played" + (msg.card ? "" : " d20");
+  el.title = `${msg.who}: ${msg.label} = ${msg.total}`;
+  const die = document.createElement("div");
+  die.className = "die";
+  die.textContent = String(msg.label).replace(/ card$/, "");
+  const num = document.createElement("div");
+  num.className = "num";
+  const who = document.createElement("div");
+  who.className = "who";
+  who.textContent = msg.who;
+  el.append(die, num, who);
+  if (animate) {
+    el.classList.add(msg.card ? "enter-card" : "enter");
+    countUp(num, msg.total);
+  } else {
+    num.textContent = msg.total;
+  }
+  return el;
+}
+
+// Makes a number rise quickly from 0 up to its final value (fast at first, then settling)
+function countUp(el, target, ms = 700) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = target; return; }
+  const start = performance.now();
+  el.textContent = "0";
+  const tick = (now) => {
+    const t = Math.min(1, (now - start) / ms);
+    el.textContent = t < 1 ? Math.round(target * (1 - Math.pow(1 - t, 3))) : target;
+    if (t < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
 function addToPane(msg, view, animate) {
   const pane = $(isReaction(msg, view) ? "board-top" : "board-bottom");
-  const el = renderMessage(msg);
-  if (animate) el.classList.add(msg.card ? "enter-card" : "enter");
-  pane.append(el);
+  pane.append(renderPlayedCard(msg, animate));
   pane.scrollTop = pane.scrollHeight;
 }
 
