@@ -11,6 +11,7 @@ and an inventory page (empty for now).
 | `preview.html` | A stand-in page to see `theme.css` changes instantly (see below). |
 | `style.css`, `strip.css` | The layout of the main bar and the initiative sidebar. |
 | `index.html`, `main.js` | The main bar: tabs, initiative buttons, roll log, board, D20 + hand of cards, sheet, inventory page. |
+| `fusion.js` | The card fusion rules (D3 / D6 / D10) and the exploding D10. |
 | `turns.js` | The initiative turn rules (70% chance, grey-out, new round). |
 | `initiative.html`, `initiative.js` | The initiative sidebar with token portraits. |
 | `background.html`, `background.js` | Opens the bar when you enter the room and shows/hides it. |
@@ -42,3 +43,9 @@ F5 and Ctrl + F5 in Owlbear. The version label tells you which files are loaded.
 - Press **Start round**: one token is picked at random. The highest number has a 70% chance; the other 30% is shared by the rest (higher numbers get more of it). Change the 70% at the top of `turns.js`.
 - **End turn** greys that token out for the rest of the round and randomly picks the next one.
 - When every token has played, the next round starts and everyone is un-greyed.
+
+## Card fusion
+- Wait 1.5 s after playing cards (`FUSION_WAIT_MS` in `fusion.js`), then cards you played this turn can fuse and their results add up.
+- 2-3 D3 -> "2D3" / "3D3". A D6 + a complete 3D3 -> "D6+3D3" (3D3 has priority); otherwise D6 + a D10 -> "D6+D10". Each card fuses once.
+- Every fusion draws the fuser one random card (if the hand has room).
+- A D10 that rolls 10 flashes silver and rolls again, adding to the result.

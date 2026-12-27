@@ -1,9 +1,10 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=18";
-import { normalize, endTurn, chances } from "./turns.js?v=18";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=18";
+import { rollDice } from "./actions.js?v=19";
+import { normalize, endTurn, chances } from "./turns.js?v=19";
+import { planFusion, rollD10, FUSION_WAIT_MS } from "./fusion.js?v=19";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=19";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -266,7 +267,9 @@ function isReaction(msg, view) {
 function renderPlayedCard(msg, animate) {
   const el = document.createElement("div");
   el.className = "played" + (msg.card ? "" : " d20");
-  el.title = `${msg.who}: ${msg.label} = ${msg.total}`;
+  el.title = `${msg.who}: ${msg.label} = ${msg.total}` + (msg.rolls && msg.rolls.length > 1 && !msg.fusion ? ` (${msg.rolls.join(" + ")})` : "");
+  if (msg.id) el.dataset.id = msg.id;
+  if (msg.fusion) el.classList.add("fused");
   const die = document.createElement("div");
   die.className = "die";
   die.textContent = String(msg.label).replace(/ card$/, "");
@@ -278,7 +281,10 @@ function renderPlayedCard(msg, animate) {
   el.append(die, num, who);
   if (animate) {
     el.classList.add(msg.card ? "enter-card" : "enter");
-    countUp(num, msg.total);
+    // a D10 that rolled 10 flashes silver and keeps counting with its extra roll(s)
+    const stages = [];
+    if (!msg.fusion && msg.rolls) msg.rolls.reduce((sum, r) => (stages.push(sum + r), sum + r), 0);
+    countStages(num, el, stages.length > 1 ? stages : [msg.total]);
   } else {
     num.textContent = msg.total;
   }
@@ -286,16 +292,33 @@ function renderPlayedCard(msg, animate) {
 }
 
 // Makes a number rise quickly from 0 up to its final value (fast at first, then settling)
-function countUp(el, target, ms = 700) {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = target; return; }
-  const start = performance.now();
-  el.textContent = "0";
-  const tick = (now) => {
-    const t = Math.min(1, (now - start) / ms);
-    el.textContent = t < 1 ? Math.round(target * (1 - Math.pow(1 - t, 3))) : target;
-    if (t < 1) requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
+function countUp(el, target, ms = 700, from = 0) {
+  return new Promise((resolve) => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = target; return resolve(); }
+    const start = performance.now();
+    el.textContent = String(from);
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / ms);
+      el.textContent = t < 1 ? Math.round(from + (target - from) * (1 - Math.pow(1 - t, 3))) : target;
+      if (t < 1) requestAnimationFrame(tick);
+      else resolve();
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+async function countStages(num, tile, stages) {
+  let from = 0;
+  for (let i = 0; i < stages.length; i++) {
+    if (i > 0) {
+      tile.classList.remove("boom");
+      void tile.offsetWidth;
+      tile.classList.add("boom"); // silver flash: rolled a 10, rolling again
+      await new Promise((r) => setTimeout(r, 450));
+    }
+    await countUp(num, stages[i], 600, from);
+    from = stages[i];
+  }
 }
 
 function addToPane(msg, view, animate) {
@@ -336,21 +359,76 @@ function addToBoard(msg) {
   if (viewBack === 0 && msg.seq === initiative.seq) {
     addToPane(msg, viewedTurn(), true); // only the new card animates
   }
+  if (msg.card && msg.playerId === myId) scheduleFusion();
+}
+
+// ---------- Fusion ----------
+// A moment after you play a card, cards that can fuse (see fusion.js) merge into one.
+// Only the player who played the cards decides; everybody else just receives the result.
+let fusionTimer = null;
+function scheduleFusion() {
+  clearTimeout(fusionTimer);
+  fusionTimer = setTimeout(runFusion, FUSION_WAIT_MS);
+}
+
+function runFusion() {
+  const plan = planFusion(board, initiative.seq, myId);
+  if (!plan) return;
+  // the cards about to merge pulse for a moment
+  plan.removeIds.forEach((id) => {
+    const el = document.querySelector(`.played[data-id="${id}"]`);
+    if (el) el.classList.add("fusing");
+  });
+  setTimeout(async () => {
+    const again = planFusion(board, initiative.seq, myId); // still valid?
+    if (!again || again.tile.label !== plan.tile.label) return renderBoard();
+    await OBR.broadcast.sendMessage(CHAT_CHANNEL, { type: "fuse", ...again }, { destination: "ALL" });
+    rewardCard(again.tile.label);
+  }, 500);
+}
+
+// Everyone: swap the old cards for the fused one
+function applyFuse(data) {
+  const gone = new Set(data.removeIds);
+  board = board.filter((m) => !gone.has(m.id));
+  board.push(data.tile);
+  save(BOARD_KEY, board.slice(-BOARD_LIMIT));
+  if (viewBack === 0 && data.tile.seq === initiative.seq) {
+    document.querySelectorAll(".played").forEach((el) => gone.has(el.dataset.id) && el.remove());
+    addToPane(data.tile, viewedTurn(), true);
+  }
+  if (data.tile.playerId === myId) scheduleFusion(); // maybe the new card can fuse again (D6 + 3D3)
+}
+
+// A fusion gives the fuser one random card
+function rewardCard(label) {
+  const slot = hand.findIndex((c) => !c);
+  if (slot < 0) {
+    showToast("Fusion! But your hand is full, so no card was drawn.", 2500);
+    return;
+  }
+  hand[slot] = { id: crypto.randomUUID(), sides: CARD_TYPES[Math.floor(Math.random() * CARD_TYPES.length)] };
+  save(handKey, hand);
+  renderHand(new Set([slot]));
+  announceHand("fuse", label);
 }
 
 async function postRoll(label, sides, card = false) {
-  const result = rollDice(`1d${sides}`);
+  // a D10 that rolls 10 rolls again and adds to the result
+  const rolls = sides === 10 ? rollD10() : rollDice(`1d${sides}`).rolls;
   const msg = {
+    id: crypto.randomUUID(),
+    sides,
     who: playerName,
     playerId: myId, // who played it (decides upper or lower half of the board)
     icon: "🎲",
     label,
     formula: `d${sides}`,
-    rolls: result.rolls,
+    rolls,
     mod: 0,
     statLabel: "",
     statBonus: 0,
-    total: result.total,
+    total: rolls.reduce((a, b) => a + b, 0),
     seq: initiative.seq, // which turn this belongs to
     card, // played from a hand (gets the card-play animation)
   };
@@ -367,9 +445,13 @@ function announceHand(kind, detail) {
 
 // Hand announcements pop up in the bottom-right corner of the Owlbear screen for 4 seconds
 function showNotice(n) {
-  countAction(n.seq, n.playerId);
+  if (n.kind !== "fuse") countAction(n.seq, n.playerId); // fusing is not a player action
   showToast(
-    n.kind === "refill" ? `${n.who} refilled their hand (${n.detail} new)` : `${n.who} discarded a ${n.detail} card`,
+    n.kind === "refill"
+      ? `${n.who} refilled their hand (${n.detail} new)`
+      : n.kind === "fuse"
+        ? `${n.who} fused ${n.detail} and drew a card`
+        : `${n.who} discarded a ${n.detail} card`,
     4000
   );
 }
@@ -518,6 +600,7 @@ OBR.onReady(async () => {
 
   // Receive chat messages
   OBR.broadcast.onMessage(CHAT_CHANNEL, (event) => {
+    if (event.data.type === "fuse") return applyFuse(event.data);
     addToBoard(event.data);
     countAction(event.data.seq, event.data.playerId);
   });

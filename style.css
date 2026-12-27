@@ -246,3 +246,13 @@ header h2 { margin: 0; flex: 1; }
   color: var(--muted); opacity: 0.55; pointer-events: none;
 }
 #tracker[hidden] { display: none; }
+
+/* ---------- Fusion ---------- */
+@keyframes fusing { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 14px 3px var(--flash); border-color: var(--flash); } }
+.played.fusing { animation: fusing 0.5s ease-in-out; }
+.played.fused { border-color: var(--flash); box-shadow: 0 0 6px 0 var(--accent); }
+.played.fused .die { color: var(--accent-light); }
+/* a D10 rolling a 10 flashes silver and rolls again */
+@keyframes boom { 0% { background: var(--flash); box-shadow: 0 0 18px 5px var(--flash); } 100% { box-shadow: none; } }
+.played.boom { animation: boom 0.45s ease-out; }
+@media (prefers-reduced-motion: reduce) { .played.fusing, .played.boom { animation: none; } }
