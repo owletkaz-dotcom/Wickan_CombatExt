@@ -1,10 +1,11 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=20";
-import { normalize, endTurn, chances } from "./turns.js?v=20";
-import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=20";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=20";
+import { rollDice } from "./actions.js?v=21";
+import { normalize, endTurn, chances } from "./turns.js?v=21";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=21";
+import { CARDS, randomCardKind } from "./cards.js?v=21";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=21";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -51,9 +52,8 @@ const DISCARDS_PER_TURN = 2;
 const REFILLS_PER_TURN = 1;
 const BOARD_CARD_LIMIT = 5; // cards allowed on one stage of the board
 
-// ----- The cards (placeholders for now: a card is just a die) -----
+// ----- The cards (see cards.js) -----
 const HAND_SIZE = 5;
-const CARD_TYPES = [10, 6, 5, 4, 3]; // D10, D6, D5, D4, D3
 
 const STAT_NAMES = ["STR", "AGI", "GRD", "VIS", "COG", "SKI"];
 
@@ -87,7 +87,7 @@ function loadHand() {
   const saved = load(handKey, null);
   const hand = Array.isArray(saved) ? saved.slice(0, HAND_SIZE) : [];
   while (hand.length < HAND_SIZE) hand.push(null);
-  return hand.map((c) => (c && CARD_TYPES.includes(c.sides) ? c : null));
+  return hand.map((c) => (c && CARDS[c.kind] ? c : null)); // cards from older versions are dropped
 }
 
 function loadList(key, fallback) {
@@ -294,7 +294,8 @@ function isReaction(msg, view) {
 function renderPlayedCard(msg, animate) {
   const el = document.createElement("div");
   el.className = "played" + (msg.card ? "" : " d20");
-  el.title = `${msg.who}: ${msg.label} = ${msg.total}` + (msg.rolls && msg.rolls.length > 1 && !msg.fusion ? ` (${msg.rolls.join(" + ")})` : "");
+  if (msg.kind && CARDS[msg.kind]) el.dataset.group = CARDS[msg.kind].group;
+  el.title = `${msg.who}: ${msg.label} = ${msg.total}` + (msg.rolls && (msg.rolls.length > 1 || msg.bonus) && !msg.fusion ? ` (${msg.rolls.join(" + ")}${msg.bonus ? ` +${msg.bonus} Auxiliary` : ""})` : "");
   if (msg.id) el.dataset.id = msg.id;
   if (msg.fusion) el.classList.add("fused");
   const die = document.createElement("div");
@@ -311,7 +312,9 @@ function renderPlayedCard(msg, animate) {
     // a D10 that rolled 10 flashes silver and keeps counting with its extra roll(s)
     const stages = [];
     if (!msg.fusion && msg.rolls) msg.rolls.reduce((sum, r) => (stages.push(sum + r), sum + r), 0);
-    countStages(num, el, stages.length > 1 ? stages : [msg.total]);
+    const rerolls = stages.length;
+    if (msg.bonus && stages.length) stages[stages.length - 1] = msg.total; // the Auxiliary bonus is counted in with the last roll
+    countStages(num, el, stages.length > 1 ? stages : [msg.total], rerolls);
   } else {
     num.textContent = msg.total;
   }
@@ -334,7 +337,7 @@ function countUp(el, target, ms = 700, from = 0) {
   });
 }
 
-async function countStages(num, tile, stages) {
+async function countStages(num, tile, stages, boomCount = stages.length) {
   let from = 0;
   for (let i = 0; i < stages.length; i++) {
     if (i > 0) {
@@ -405,20 +408,22 @@ function myStageCount() {
 
 const boardFull = () => myStageCount() >= BOARD_CARD_LIMIT;
 
-// Would a card with this many sides fuse with something already on the board?
-function wouldFuse(sides) {
-  const hyp = { id: "__new", card: true, seq: initiative.seq, playerId: myId, who: playerName, sides, total: 1 };
+// Would this kind of card fuse with something already on the board?
+function wouldFuse(kind) {
+  const hyp = { id: "__new", card: true, seq: initiative.seq, playerId: myId, who: playerName, kind, total: 1 };
   const plan = planFusion([...board, hyp], initiative.seq, myId);
   return !!plan && plan.removeIds.includes("__new");
 }
 
-const canPlay = (sides) => !boardFull() || (sides !== 20 && wouldFuse(sides));
+// Defense can only be played as a reaction; a full board only takes cards that fuse
+const reactionBlocked = (kind) => !!CARDS[kind].reactionOnly && !myStageIsReaction();
+const canPlay = (kind) => !reactionBlocked(kind) && (!boardFull() || wouldFuse(kind));
 
 // Greys out what can't be played (full board), except cards that can still fuse
 function refreshHandLock() {
   const slots = $("hand").children;
   hand.forEach((card, i) => {
-    if (slots[i] && card) slots[i].classList.toggle("locked", !canPlay(card.sides));
+    if (slots[i] && card) slots[i].classList.toggle("locked", !canPlay(card.kind));
   });
   $("d20").classList.toggle("locked", boardFull());
 }
@@ -470,31 +475,49 @@ function rewardCard(label) {
     showToast("Fusion! But your hand is full, so no card was drawn.", 2500);
     return;
   }
-  hand[slot] = { id: crypto.randomUUID(), sides: CARD_TYPES[Math.floor(Math.random() * CARD_TYPES.length)] };
+  hand[slot] = { id: crypto.randomUUID(), kind: randomCardKind() };
   save(handKey, hand);
   renderHand(new Set([slot]));
   announceHand("fuse", label);
 }
 
-async function postRoll(label, sides, card = false) {
-  // a D10 that rolls 10 rolls again and adds to the result
-  const rolls = sides === 10 ? rollD10() : rollDice(`1d${sides}`).rolls;
-  const msg = {
+// +1 for every Auxiliary card on the stage you are playing onto (the card itself counts)
+function auxiliaryBonus() {
+  const view = { ownerId: (initiative.list.find((e) => e.id === initiative.activeId) || {}).ownerId };
+  const reaction = myStageIsReaction();
+  const onStage = board.filter(
+    (m) => m.seq === initiative.seq && m.card && CARDS[m.kind] && CARDS[m.kind].group === "aux" && isReaction(m, view) === reaction
+  );
+  return onStage.reduce((sum, m) => sum + (m.count || 1), 0) + 1;
+}
+
+function buildMessage(label, kind, card) {
+  const def = card ? CARDS[kind] : null;
+  const sides = def ? def.sides : 20;
+  const rolls = def && def.explodes ? rollD10() : rollDice(`1d${sides}`).rolls; // 10 rolls again
+  const bonus = def && def.bonusPerAux ? auxiliaryBonus() : 0;
+  return {
     id: crypto.randomUUID(),
-    sides,
+    kind: card ? kind : "d20",
     who: playerName,
     playerId: myId, // who played it (decides upper or lower half of the board)
     icon: "🎲",
     label,
-    formula: `d${sides}`,
+    formula: `1d${sides}`,
     rolls,
+    bonus,
     mod: 0,
     statLabel: "",
     statBonus: 0,
-    total: rolls.reduce((a, b) => a + b, 0),
+    total: rolls.reduce((a, b) => a + b, 0) + bonus,
     seq: initiative.seq, // which turn this belongs to
     card, // played from a hand (gets the card-play animation)
+    count: 1,
   };
+}
+
+async function postRoll(label, kind, card = false) {
+  const msg = buildMessage(label, kind, card);
   viewBack = 0; // always jump to the live board when you act
   // Board full: a card that can fuse goes straight into the fusion instead of getting a tile
   if (card && boardFull()) {
@@ -538,7 +561,7 @@ function drawCards() {
     if (c) return c;
     drawn += 1;
     fresh.add(i);
-    return { id: crypto.randomUUID(), sides: CARD_TYPES[Math.floor(Math.random() * CARD_TYPES.length)] };
+    return { id: crypto.randomUUID(), kind: randomCardKind() };
   });
   if (drawn === 0) return;
   save(handKey, hand);
@@ -592,23 +615,35 @@ function renderHand(fresh = new Set()) {
       slot.title = "Empty slot. Right-click the D20 to draw.";
     } else {
       slot.className = fresh.has(i) ? "card dealt" : "card";
-      slot.title = `D${card.sides} card. Left-click: play it (uses it up). Right-click: discard it.`;
-      slot.textContent = `D${card.sides}`;
+      const def = CARDS[card.kind];
+      slot.dataset.group = def.group;
+      slot.title = `${def.name} (1D${def.sides}). ${def.info}\nLeft-click: play it (uses it up). Right-click: discard it.`;
+      const name = document.createElement("span");
+      name.className = "name";
+      name.textContent = def.name;
+      const die = document.createElement("span");
+      die.className = "dice";
+      die.textContent = `1D${def.sides}`;
+      slot.append(name, die);
       slot.onclick = () => {
         if (slot.disabled) return;
-        if (!canPlay(card.sides)) {
+        if (reactionBlocked(card.kind)) {
+          showToast(`${def.name} can only be played as a reaction (not on your own turn).`, 2500);
+          return;
+        }
+        if (!canPlay(card.kind)) {
           showToast(`The board is full (${BOARD_CARD_LIMIT} cards).`, 2000);
           return;
         }
         removeCard(i, "flash"); // cards are used up when played
-        postRoll(`D${card.sides} card`, card.sides, true);
+        postRoll(def.name, card.kind, true);
       };
       slot.oncontextmenu = (e) => {
         e.preventDefault();
         if (slot.disabled) return;
         if (!useLimit("discard")) return;
         removeCard(i, "ashing");
-        announceHand("discard", `D${card.sides}`);
+        announceHand("discard", CARDS[card.kind].name);
       };
     }
     box.append(slot);
@@ -620,7 +655,7 @@ function setupHandControls() {
   const d20 = $("d20");
   d20.onclick = () => {
     if (boardFull()) return showToast(`The board is full (${BOARD_CARD_LIMIT} cards).`, 2000);
-    postRoll("D20", 20);
+    postRoll("D20", "d20", false);
   };
   d20.oncontextmenu = (e) => {
     e.preventDefault();

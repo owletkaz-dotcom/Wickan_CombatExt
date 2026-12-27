@@ -53,3 +53,7 @@ F5 and Ctrl + F5 in Owlbear. The version label tells you which files are loaded.
 ## Limits
 - Per turn, each player: 2 discards and 1 refill (`DISCARDS_PER_TURN` / `REFILLS_PER_TURN` at the top of `main.js`).
 - Each stage of the board holds 5 cards. When full, the hand is greyed out except cards that can fuse with a card on the board (those fuse directly, with no new tile).
+
+## Cards (see `cards.js`)
+- Attack: **Finesse** 1D3 (fuses with other Finesse, up to 3), **Precision** 1D5 (fuses once with 3 Finesse, else a Strike), **Strike** 1D10 (rolls again on 10).
+- Auxiliary: **Defense** 1D10 (reaction only, fuses with other Defense up to 3, rolls again on 10), **Auxiliary** 1D10 (+1 for each Auxiliary card on the board, action or reaction).

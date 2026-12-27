@@ -1,38 +1,41 @@
 // Card fusion rules (the board is checked a moment after a player plays a card).
 //
-//   D3  : two or three D3s on the board join into one "2D3" / "3D3" card (max 3).
-//         A "2D3" can take one more D3 to become "3D3".
-//   D6  : one D6 fuses ONCE with a complete 3D3, or - if there is no 3D3 - with a single D10.
-//         (the 3D3 has priority)
-//   D10 : fuses only with a D6, once. (Also: a D10 that rolls 10 rolls again - see rollD10.)
+//   Finesse  : fuses with other Finesse: 2-3 join into "2×Finesse" / "3×Finesse".
+//   Defense  : 2-3 Defense cards join the same way.
+//   Precision: one Precision fuses ONCE with a complete 3×Finesse (priority) or, if there
+//              is none, with a single Strike.
+//   Strike   : only fuses with a Precision, once.
 //
 // Results are added together. Only cards played by the SAME player in the SAME turn fuse.
 // Every successful fusion also gives that player one random card (see main.js).
+import { CARDS, MAX_STACK } from "./cards.js?v=21";
+
 export const FUSION_WAIT_MS = 700;  // total wait (0.7 s) between playing a card and the fusion happening
 export const FUSION_PULSE_MS = 250; // the last part of that wait, when the cards about to merge pulse
 
 // Returns { removeIds, tile } for the next fusion that can happen, or null
 export function planFusion(board, seq, playerId) {
   const mine = board.filter((m) => m.card && m.seq === seq && m.playerId === playerId);
-  const singles = (sides) => mine.filter((m) => m.sides === sides && !m.fusion);
+  const singles = (kind) => mine.filter((m) => m.kind === kind && !m.fusion);
 
-  // 1) D3s
-  const group = mine.find((m) => m.fusion === "d3" && m.d3count < 3);
-  const have = group ? group.d3count : 0;
-  const take = singles(3).slice(0, 3 - have);
-  if (take.length >= 1 && have + take.length >= 2) {
-    const members = group ? [group, ...take] : take;
-    const count = have + take.length;
-    return build(members, { sides: 3, label: `${count}D3`, fusion: "d3", d3count: count });
+  // 1) stacks of the same card: Finesse and Defense
+  for (const [kind, fusion] of [["finesse", "stack-finesse"], ["defense", "stack-defense"]]) {
+    const group = mine.find((m) => m.fusion === fusion && m.count < MAX_STACK);
+    const have = group ? group.count : 0;
+    const take = singles(kind).slice(0, MAX_STACK - have);
+    if (take.length >= 1 && have + take.length >= 2) {
+      const count = have + take.length;
+      return build(group ? [group, ...take] : take, { kind, fusion, count, label: `${count}×${CARDS[kind].name}` });
+    }
   }
 
-  // 2) a D6 with a complete 3D3 (priority) or a D10
-  const d6 = singles(6)[0];
-  if (d6) {
-    const trio = mine.find((m) => m.fusion === "d3" && m.d3count === 3);
-    if (trio) return build([d6, trio], { sides: 6, label: "D6+3D3", fusion: "d6" });
-    const d10 = singles(10)[0];
-    if (d10) return build([d6, d10], { sides: 6, label: "D6+D10", fusion: "d6" });
+  // 2) a Precision with a complete 3xFinesse (priority) or a Strike
+  const precision = singles("precision")[0];
+  if (precision) {
+    const trio = mine.find((m) => m.fusion === "stack-finesse" && m.count === MAX_STACK);
+    if (trio) return build([precision, trio], { kind: "precision", fusion: "precision", count: 4, label: "Precision+3×Finesse" });
+    const strike = singles("strike")[0];
+    if (strike) return build([precision, strike], { kind: "precision", fusion: "precision", count: 2, label: "Precision+Strike" });
   }
   return null;
 }
@@ -51,6 +54,7 @@ function build(members, extra) {
       formula: extra.label,
       rolls: [total],
       mod: 0,
+      bonus: 0,
       statLabel: "",
       statBonus: 0,
       total,
@@ -59,7 +63,7 @@ function build(members, extra) {
   };
 }
 
-// A D10 that rolls the maximum (10) rolls again and adds to its result. Returns the list of rolls.
+// A d10 that rolls the maximum (10) rolls again and adds to its result. Returns the list of rolls.
 export function rollD10(random = Math.random, maxRolls = 6) {
   const rolls = [];
   do {

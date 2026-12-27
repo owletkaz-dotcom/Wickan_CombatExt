@@ -1,0 +1,33 @@
+// The card types. Change names, dice and rules here.
+//
+//  group:        "light" (Finesse) / "medium" (Precision) / "heavy" (Strike) are Attack cards, "aux" are Auxiliary cards
+//  sides:        the die the card rolls (1D3, 1D5, 1D10)
+//  explodes:     a roll of 10 rolls again and adds to the result (flashes silver)
+//  reactionOnly: can only be played when it is NOT your turn
+//  bonusPerAux:  adds +1 for every Auxiliary card on the board (counting itself)
+export const CARDS = {
+  finesse: {
+    name: "Finesse", sides: 3, group: "light",
+    info: "Attack. 1D3. Fuses with other Finesse cards (up to 3).",
+  },
+  precision: {
+    name: "Precision", sides: 5, group: "medium",
+    info: "Attack. 1D5. Fuses once with Finesse or Strike cards (a full 3 Finesse first, otherwise a Strike).",
+  },
+  strike: {
+    name: "Strike", sides: 10, group: "heavy", explodes: true,
+    info: "Attack. 1D10. Rolls again on a 10.",
+  },
+  defense: {
+    name: "Defense", sides: 10, group: "aux", explodes: true, reactionOnly: true,
+    info: "Auxiliary. 1D10. Reaction only. Fuses with other Defense (up to 3). Rolls again on a 10.",
+  },
+  auxiliary: {
+    name: "Auxiliary", sides: 10, group: "aux", bonusPerAux: true,
+    info: "Auxiliary. 1D10, +1 for each Auxiliary card on the board. Action or reaction.",
+  },
+};
+
+export const CARD_KEYS = Object.keys(CARDS);
+export const MAX_STACK = 3; // most Finesse (or Defense) cards that can fuse together
+export const randomCardKind = () => CARD_KEYS[Math.floor(Math.random() * CARD_KEYS.length)];
