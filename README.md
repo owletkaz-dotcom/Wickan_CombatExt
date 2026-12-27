@@ -45,7 +45,11 @@ F5 and Ctrl + F5 in Owlbear. The version label tells you which files are loaded.
 - When every token has played, the next round starts and everyone is un-greyed.
 
 ## Card fusion
-- Wait 1.5 s after playing cards (`FUSION_WAIT_MS` in `fusion.js`), then cards you played this turn can fuse and their results add up.
+- Wait 0.7 s after playing cards (`FUSION_WAIT_MS` in `fusion.js`), then cards you played this turn can fuse and their results add up.
 - 2-3 D3 -> "2D3" / "3D3". A D6 + a complete 3D3 -> "D6+3D3" (3D3 has priority); otherwise D6 + a D10 -> "D6+D10". Each card fuses once.
 - Every fusion draws the fuser one random card (if the hand has room).
 - A D10 that rolls 10 flashes silver and rolls again, adding to the result.
+
+## Limits
+- Per turn, each player: 2 discards and 1 refill (`DISCARDS_PER_TURN` / `REFILLS_PER_TURN` at the top of `main.js`).
+- Each stage of the board holds 5 cards. When full, the hand is greyed out except cards that can fuse with a card on the board (those fuse directly, with no new tile).

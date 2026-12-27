@@ -1,10 +1,10 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=19";
-import { normalize, endTurn, chances } from "./turns.js?v=19";
-import { planFusion, rollD10, FUSION_WAIT_MS } from "./fusion.js?v=19";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=19";
+import { rollDice } from "./actions.js?v=20";
+import { normalize, endTurn, chances } from "./turns.js?v=20";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=20";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=20";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -38,12 +38,18 @@ const NS = "com.example.combat";
 const INIT_KEY = `${NS}/initiative`;     // shared with everyone in the room
 const CHAT_CHANNEL = `${NS}/chat`;       // live messages between players
 const HAND_KEY = `${NS}/my-hand`;        // your cards, saved on YOUR browser only (one hand per player)
+const LIMIT_KEY = `${NS}/my-turn-limits`;  // how many discards/refills you used this turn
 const TALLY_KEY = `${NS}/my-action-count`; // GM only: actions this turn
 const NOTICE_CHANNEL = `${NS}/notice`;   // "Mira discarded a card" announcements for everyone
 let handKey = HAND_KEY;
 const STATS_KEY = `${NS}/my-stats`;      // saved on YOUR browser only
 const BOARD_KEY = `${NS}/my-board`;      // what happened this round, so hiding the bar doesn't wipe it
 const BOARD_LIMIT = 300;
+
+// ----- Rules per turn -----
+const DISCARDS_PER_TURN = 2;
+const REFILLS_PER_TURN = 1;
+const BOARD_CARD_LIMIT = 5; // cards allowed on one stage of the board
 
 // ----- The cards (placeholders for now: a card is just a die) -----
 const HAND_SIZE = 5;
@@ -70,6 +76,7 @@ let initiative = normalize(null); // { round, activeId, list: [{ id, name, value
 let hand = loadHand();
 let board = loadList(BOARD_KEY, []).filter((m) => Number.isFinite(m.seq)); // every roll, stamped with its turn
 let tally = load(TALLY_KEY, { seq: -1, n: 0 }); // GM only: { seq: which turn, n: actions so far }
+let used = load(LIMIT_KEY, { seq: -1, discard: 0, refill: 0 }); // limits used this turn
 let viewBack = 0; // 0 = the live board, 1 = the previous turn, 2 = the one before...
 let stats = loadStats();
 let playerName = "Player";
@@ -138,6 +145,7 @@ function renderInitiative() {
   if (viewBack > initiative.history.length) viewBack = 0;
   renderBoard();
   renderTracker();
+  refreshHandLock();
 }
 
 // Add people and keep the list sorted (highest first). Whose turn it is doesn't change.
@@ -220,6 +228,25 @@ function setupInitiativeControls() {
     viewBack = 0;
     renderBoard();
   };
+}
+
+// ---------- Limits per turn ----------
+// Returns true (and counts it) if you may still do this action this turn.
+function useLimit(kind) {
+  if (used.seq !== initiative.seq) used = { seq: initiative.seq, discard: 0, refill: 0 };
+  const max = kind === "discard" ? DISCARDS_PER_TURN : REFILLS_PER_TURN;
+  if (used[kind] >= max) {
+    showToast(
+      kind === "discard"
+        ? `No more discards this turn (limit ${DISCARDS_PER_TURN}).`
+        : `You can't refill your hand again this turn (limit ${REFILLS_PER_TURN}).`,
+      2500
+    );
+    return false;
+  }
+  used[kind] += 1;
+  save(LIMIT_KEY, used);
+  return true;
 }
 
 // ---------- GM action counter ----------
@@ -338,9 +365,8 @@ function renderBoard() {
   $("turn-line").textContent = view.live
     ? active
       ? `Turn: ${active.name} (${active.value})${owner}`
-      : initiative.list.length ? "Press Start round" : "Add tokens to begin"
+      : initiative.list.length ? "Press Start round" : ""
     : `Round ${initiative.round} · ${view.name}'s turn (${viewBack} back)${owner}`;
-  $("label-bottom").textContent = view.ownerName ? `${view.ownerName}'s turn` : "Turn";
   $("board-live").hidden = view.live;
 }
 
@@ -360,6 +386,41 @@ function addToBoard(msg) {
     addToPane(msg, viewedTurn(), true); // only the new card animates
   }
   if (msg.card && msg.playerId === myId) scheduleFusion();
+  refreshHandLock();
+}
+
+// ---------- Board space ----------
+// Each stage of the board (upper = reactions, lower = the current turn) holds up to 5 cards.
+// You play onto the lower stage on your own turn, and onto the upper stage otherwise.
+function myStageIsReaction() {
+  const active = initiative.list.find((e) => e.id === initiative.activeId);
+  return !!(active && active.ownerId && active.ownerId !== myId);
+}
+
+function myStageCount() {
+  const view = { ownerId: (initiative.list.find((e) => e.id === initiative.activeId) || {}).ownerId };
+  const reaction = myStageIsReaction();
+  return board.filter((m) => m.seq === initiative.seq && isReaction(m, view) === reaction).length;
+}
+
+const boardFull = () => myStageCount() >= BOARD_CARD_LIMIT;
+
+// Would a card with this many sides fuse with something already on the board?
+function wouldFuse(sides) {
+  const hyp = { id: "__new", card: true, seq: initiative.seq, playerId: myId, who: playerName, sides, total: 1 };
+  const plan = planFusion([...board, hyp], initiative.seq, myId);
+  return !!plan && plan.removeIds.includes("__new");
+}
+
+const canPlay = (sides) => !boardFull() || (sides !== 20 && wouldFuse(sides));
+
+// Greys out what can't be played (full board), except cards that can still fuse
+function refreshHandLock() {
+  const slots = $("hand").children;
+  hand.forEach((card, i) => {
+    if (slots[i] && card) slots[i].classList.toggle("locked", !canPlay(card.sides));
+  });
+  $("d20").classList.toggle("locked", boardFull());
 }
 
 // ---------- Fusion ----------
@@ -368,7 +429,7 @@ function addToBoard(msg) {
 let fusionTimer = null;
 function scheduleFusion() {
   clearTimeout(fusionTimer);
-  fusionTimer = setTimeout(runFusion, FUSION_WAIT_MS);
+  fusionTimer = setTimeout(runFusion, FUSION_WAIT_MS - FUSION_PULSE_MS);
 }
 
 function runFusion() {
@@ -384,7 +445,7 @@ function runFusion() {
     if (!again || again.tile.label !== plan.tile.label) return renderBoard();
     await OBR.broadcast.sendMessage(CHAT_CHANNEL, { type: "fuse", ...again }, { destination: "ALL" });
     rewardCard(again.tile.label);
-  }, 500);
+  }, FUSION_PULSE_MS);
 }
 
 // Everyone: swap the old cards for the fused one
@@ -397,6 +458,8 @@ function applyFuse(data) {
     document.querySelectorAll(".played").forEach((el) => gone.has(el.dataset.id) && el.remove());
     addToPane(data.tile, viewedTurn(), true);
   }
+  if (data.direct) countAction(data.tile.seq, data.tile.playerId); // played straight into a fusion
+  refreshHandLock();
   if (data.tile.playerId === myId) scheduleFusion(); // maybe the new card can fuse again (D6 + 3D3)
 }
 
@@ -433,6 +496,16 @@ async function postRoll(label, sides, card = false) {
     card, // played from a hand (gets the card-play animation)
   };
   viewBack = 0; // always jump to the live board when you act
+  // Board full: a card that can fuse goes straight into the fusion instead of getting a tile
+  if (card && boardFull()) {
+    const plan = planFusion([...board, msg], initiative.seq, myId);
+    if (plan && plan.removeIds.includes(msg.id)) {
+      const removeIds = plan.removeIds.filter((id) => id !== msg.id);
+      await OBR.broadcast.sendMessage(CHAT_CHANNEL, { type: "fuse", direct: true, removeIds, tile: plan.tile }, { destination: "ALL" });
+      rewardCard(plan.tile.label);
+      return;
+    }
+  }
   // "ALL" = show for me and send to everyone else in the room
   await OBR.broadcast.sendMessage(CHAT_CHANNEL, msg, { destination: "ALL" });
 }
@@ -457,6 +530,8 @@ function showNotice(n) {
 }
 
 function drawCards() {
+  if (!hand.some((c) => !c)) return; // nothing to fill
+  if (!useLimit("refill")) return;
   let drawn = 0;
   const fresh = new Set();
   hand = hand.map((c, i) => {
@@ -521,23 +596,32 @@ function renderHand(fresh = new Set()) {
       slot.textContent = `D${card.sides}`;
       slot.onclick = () => {
         if (slot.disabled) return;
+        if (!canPlay(card.sides)) {
+          showToast(`The board is full (${BOARD_CARD_LIMIT} cards).`, 2000);
+          return;
+        }
         removeCard(i, "flash"); // cards are used up when played
         postRoll(`D${card.sides} card`, card.sides, true);
       };
       slot.oncontextmenu = (e) => {
         e.preventDefault();
         if (slot.disabled) return;
+        if (!useLimit("discard")) return;
         removeCard(i, "ashing");
         announceHand("discard", `D${card.sides}`);
       };
     }
     box.append(slot);
   });
+  refreshHandLock();
 }
 
 function setupHandControls() {
   const d20 = $("d20");
-  d20.onclick = () => postRoll("D20", 20);
+  d20.onclick = () => {
+    if (boardFull()) return showToast(`The board is full (${BOARD_CARD_LIMIT} cards).`, 2000);
+    postRoll("D20", 20);
+  };
   d20.oncontextmenu = (e) => {
     e.preventDefault();
     drawCards();

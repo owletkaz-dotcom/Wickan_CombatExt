@@ -8,7 +8,8 @@
 //
 // Results are added together. Only cards played by the SAME player in the SAME turn fuse.
 // Every successful fusion also gives that player one random card (see main.js).
-export const FUSION_WAIT_MS = 1500; // how long to wait after a card is played before fusing
+export const FUSION_WAIT_MS = 700;  // total wait (0.7 s) between playing a card and the fusion happening
+export const FUSION_PULSE_MS = 250; // the last part of that wait, when the cards about to merge pulse
 
 // Returns { removeIds, tile } for the next fusion that can happen, or null
 export function planFusion(board, seq, playerId) {

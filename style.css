@@ -109,9 +109,9 @@ header h2 { margin: 0; flex: 1; }
 #board-caption #turn-line { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #board-live { padding: 2px 8px; font-size: 11px; }
 #board-log { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--panel); border-radius: 8px; overflow: hidden; }
-.pane { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 4px 8px 6px; }
+.pane { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6px 8px; }
 .pane-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; padding: 0 2px 4px; }
-.pane-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-flow: row wrap; align-content: flex-start; gap: 8px; }
+.pane-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-flow: row wrap; align-content: center; justify-content: center; gap: 8px; }
 #pane-top { border-bottom: 2px solid var(--line); } /* the line between reactions (above) and the current turn (below) */
 
 /* cards on the board */
@@ -256,3 +256,6 @@ header h2 { margin: 0; flex: 1; }
 @keyframes boom { 0% { background: var(--flash); box-shadow: 0 0 18px 5px var(--flash); } 100% { box-shadow: none; } }
 .played.boom { animation: boom 0.45s ease-out; }
 @media (prefers-reduced-motion: reduce) { .played.fusing, .played.boom { animation: none; } }
+
+/* a card or the D20 that can't be played right now (board full) */
+.card.locked, #d20.locked { opacity: 0.3; filter: grayscale(1); cursor: not-allowed; }
