@@ -1,11 +1,11 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=22";
-import { normalize, endTurn, chances } from "./turns.js?v=22";
-import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=22";
-import { CARDS, randomCardKind, inDeck } from "./cards.js?v=22";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=22";
+import { rollDice } from "./actions.js?v=23";
+import { normalize, endTurn, chances } from "./turns.js?v=23";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=23";
+import { CARDS, randomCardKind, inDeck } from "./cards.js?v=23";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=23";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -183,7 +183,11 @@ async function addSelectedTokens() {
     const byToken = new Map(initiative.list.filter((e) => e.tokenId).map((e) => [e.tokenId, e]));
     const fresh = tokens.filter((t) => !byToken.has(t.id));
     const existing = tokens.filter((t) => byToken.has(t.id));
-    if (fresh.length === 0 && (manual === null || existing.length === 0)) {
+    // Pressing Add on tokens that are already listed makes them YOURS (handy when the GM added them)
+    const claimed = existing.filter((t) => byToken.get(t.id).ownerId !== myId);
+    claimed.forEach((t) => { const e = byToken.get(t.id); e.ownerId = myId; e.ownerName = playerName; });
+    if (claimed.length > 0) showToast(`You now own ${claimed.length} token${claimed.length > 1 ? "s" : ""} in the initiative.`, 2000);
+    if (fresh.length === 0 && claimed.length === 0 && (manual === null || existing.length === 0)) {
       showError("init-error", "Those tokens are already in the initiative. Type a number in the small box to change their value.");
       return;
     }
@@ -296,9 +300,10 @@ function renderPlayedCard(msg, animate) {
   const el = document.createElement("div");
   el.className = "played" + (msg.card ? "" : " d20");
   if (msg.kind && CARDS[msg.kind]) el.dataset.group = CARDS[msg.kind].group;
-  el.title = `${msg.who}: ${msg.label} = ${msg.total}` + (msg.rolls && (msg.rolls.length > 1 || msg.bonus) && !msg.fusion ? ` (${msg.rolls.join(" + ")}${msg.bonus ? ` +${msg.bonus} Auxiliary` : ""})` : "");
+  el.title = `${msg.who}: ${msg.label} = ${msg.total}` + (msg.rolls && (msg.rolls.length > 1 || msg.bonus) && !msg.fusion ? ` (${msg.rolls.join(" + ")}${msg.bonus ? ` +${msg.bonus} ${msg.bonusNote || ""}` : ""})` : "");
   if (msg.id) el.dataset.id = msg.id;
   if (msg.fusion) el.classList.add("fused");
+  if (msg.perfect) el.classList.add("perfect");
   const die = document.createElement("div");
   die.className = "die";
   die.textContent = msg.short || (CARDS[msg.kind] && CARDS[msg.kind].abbr) || msg.label;
@@ -315,7 +320,9 @@ function renderPlayedCard(msg, animate) {
     if (!msg.fusion && msg.rolls) msg.rolls.reduce((sum, r) => (stages.push(sum + r), sum + r), 0);
     const rerolls = stages.length;
     if (msg.bonus && stages.length) stages[stages.length - 1] = msg.total; // the Auxiliary bonus is counted in with the last roll
-    countStages(num, el, stages.length > 1 ? stages : [msg.total], rerolls);
+    countStages(num, el, stages.length > 1 ? stages : [msg.total], rerolls).then(() => {
+      if (msg.perfect) { void el.offsetWidth; el.classList.add("boom"); } // perfect defense: silver flash
+    });
   } else {
     num.textContent = msg.total;
   }
@@ -372,6 +379,28 @@ function renderBoard() {
       : initiative.list.length ? "Press Start round" : ""
     : `Round ${initiative.round} · ${view.name}'s turn (${viewBack} back)${owner}`;
   $("board-live").hidden = view.live;
+  renderDamage(false);
+}
+
+// ---------- Damage counter (centre of the board) ----------
+// Attack cards add up; Defense cards take their result off. A perfect Defense (rolled 10) negates it all.
+function damageFor(seq) {
+  const tiles = board.filter((m) => m.seq === seq && m.card && CARDS[m.kind]);
+  if (tiles.some((m) => CARDS[m.kind].defends && m.perfect)) return { value: 0, negated: true };
+  const sum = (test) => tiles.filter((m) => test(CARDS[m.kind])).reduce((total, m) => total + m.total, 0);
+  return { value: Math.max(0, sum((c) => c.attack) - sum((c) => c.defends)), negated: false };
+}
+
+let shownDamage = 0;
+function renderDamage(animate) {
+  const { value, negated } = damageFor(viewedTurn().seq);
+  const box = $("damage");
+  const num = box.querySelector(".dmg-num");
+  box.classList.toggle("negated", negated);
+  box.querySelector(".dmg-label").textContent = negated ? "NEGATED" : "DMG";
+  if (animate && !negated && value !== shownDamage) countUp(num, value, 450, shownDamage);
+  else num.textContent = negated ? "0" : value;
+  shownDamage = value;
 }
 
 // Forget rolls from turns that are no longer in the live turn or this round's history
@@ -388,6 +417,8 @@ function addToBoard(msg) {
   save(BOARD_KEY, board);
   if (viewBack === 0 && msg.seq === initiative.seq) {
     addToPane(msg, viewedTurn(), true); // only the new card animates
+    setTimeout(() => renderDamage(true), 750); // after the tile finishes counting up
+    if (msg.perfect) showToast("Perfect defense! All damage is negated.", 2500);
   }
   if (msg.card && msg.playerId === myId) scheduleFusion();
   refreshHandLock();
@@ -463,6 +494,7 @@ function applyFuse(data) {
   if (viewBack === 0 && data.tile.seq === initiative.seq) {
     document.querySelectorAll(".played").forEach((el) => gone.has(el.dataset.id) && el.remove());
     addToPane(data.tile, viewedTurn(), true);
+    setTimeout(() => renderDamage(true), 750);
   }
   if (data.direct) countAction(data.tile.seq, data.tile.playerId); // played straight into a fusion
   refreshHandLock();
@@ -496,7 +528,11 @@ function buildMessage(label, kind, card) {
   const def = card ? CARDS[kind] : null;
   const sides = def ? def.sides : 20;
   const rolls = def && def.explodes ? rollD10() : rollDice(`1d${sides}`).rolls; // 10 rolls again
-  const bonus = def && def.bonusPerAux ? auxiliaryBonus() : 0;
+  let bonus = 0;
+  let bonusNote = "";
+  if (def && def.bonusPerAux) { bonus = auxiliaryBonus(); bonusNote = "Auxiliary"; }
+  if (def && def.bonusWhenFull && myStageCount() >= BOARD_CARD_LIMIT - 1) { bonus = def.bonusWhenFull; bonusNote = "Board full"; }
+  const perfect = !!(def && def.perfectOn && rolls[0] === def.perfectOn); // perfect defense
   return {
     id: crypto.randomUUID(),
     kind: card ? kind : "d20",
@@ -507,6 +543,8 @@ function buildMessage(label, kind, card) {
     formula: `1d${sides}`,
     rolls,
     bonus,
+    bonusNote,
+    perfect,
     mod: 0,
     statLabel: "",
     statBonus: 0,

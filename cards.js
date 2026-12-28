@@ -6,23 +6,31 @@
 //  reactionOnly: can only be played when it is NOT your turn
 //  abbr:         the letter shown on cards (F, P, S, D, A)
 //  inDeck:       false = the card exists but is never drawn
+//  attack:       its result counts as damage on the board counter
+//  defends:      its result is taken OFF the damage counter
+//  perfectOn:    rolling this number is a perfect defense: ALL damage is negated
+//  bonusWhenFull: + this much when the card fills the last (5th) spot of its stage
 //  bonusPerAux:  adds +1 for every Auxiliary card on the board (counting itself)
 export const CARDS = {
   finesse: {
-    abbr: "F", name: "Finesse", sides: 3, group: "light",
+    abbr: "F", name: "Finesse", sides: 3, group: "light", attack: true,
     info: "Attack. 1D3. Fuses with other Finesse cards (up to 3).",
   },
   precision: {
-    abbr: "P", name: "Precision", sides: 5, group: "medium",
+    abbr: "P", name: "Precision", sides: 5, group: "medium", attack: true,
     info: "Attack. 1D5. Fuses once with Finesse or Strike cards (a full 3 Finesse first, otherwise a Strike).",
   },
   strike: {
-    abbr: "S", name: "Strike", sides: 10, group: "heavy", explodes: true,
+    abbr: "S", name: "Strike", sides: 10, group: "heavy", attack: true, explodes: true,
     info: "Attack. 1D10. Rolls again on a 10.",
   },
   defense: {
-    abbr: "D", name: "Defense", sides: 10, group: "aux", explodes: true, reactionOnly: true,
-    info: "Auxiliary. 1D10. Reaction only. Fuses with other Defense (up to 3). Rolls again on a 10.",
+    abbr: "D", name: "Defense", sides: 10, group: "aux", defends: true, perfectOn: 10, reactionOnly: true,
+    info: "Auxiliary. 1D10. Reaction only. Its result is taken off the damage. Fuses with other Defense (up to 3). Rolling a 10 is a perfect defense: ALL damage is negated.",
+  },
+  base: {
+    abbr: "B", name: "Base", sides: 5, group: "base", attack: true, bonusWhenFull: 1,
+    info: "Attack. 1D5. Fuses with nothing. +1 when it fills the last spot of the board.",
   },
   auxiliary: {
     abbr: "A", name: "Auxiliary", sides: 10, group: "aux", bonusPerAux: true,

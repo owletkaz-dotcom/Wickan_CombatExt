@@ -5,10 +5,11 @@
 //   Precision: one Precision fuses ONCE with a complete 3×Finesse (priority) or, if there
 //              is none, with a single Strike.
 //   Strike   : only fuses with a Precision, once.
+//   Base     : never fuses.
 //
 // Results are added together. Only cards played by the SAME player in the SAME turn fuse.
 // Every successful fusion also gives that player one random card (see main.js).
-import { CARDS, MAX_STACK } from "./cards.js?v=22";
+import { CARDS, MAX_STACK } from "./cards.js?v=23";
 
 export const FUSION_WAIT_MS = 700;  // total wait (0.7 s) between playing a card and the fusion happening
 export const FUSION_PULSE_MS = 250; // the last part of that wait, when the cards about to merge pulse
@@ -55,6 +56,7 @@ function build(members, extra) {
       rolls: [total],
       mod: 0,
       bonus: 0,
+      perfect: members.some((m) => m.perfect), // a fused Defense keeps its perfect defense
       statLabel: "",
       statBonus: 0,
       total,

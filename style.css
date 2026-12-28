@@ -108,7 +108,7 @@ header h2 { margin: 0; flex: 1; }
 #board-caption { display: flex; align-items: center; gap: 8px; min-height: 24px; color: var(--muted); font-size: 12px; }
 #board-caption #turn-line { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #board-live { padding: 2px 8px; font-size: 11px; }
-#board-log { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--panel); border-radius: 8px; overflow: hidden; }
+#board-log { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--panel); border-radius: 8px; overflow: hidden; }
 .pane { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6px 8px; }
 .pane-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; padding: 0 2px 4px; }
 .pane-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-flow: row wrap; align-content: center; justify-content: center; gap: 8px; }
@@ -261,5 +261,22 @@ header h2 { margin: 0; flex: 1; }
 .played.boom { animation: boom 0.45s ease-out; }
 @media (prefers-reduced-motion: reduce) { .played.fusing, .played.boom { animation: none; } }
 
-/* a card or the D20 that can't be played right now (board full) */
-.card.locked, #d20.locked { opacity: 0.3; filter: grayscale(1); cursor: not-allowed; }
+/* a card or the D20 that can't be played right now (board full, or Defense on your own turn) */
+.card.locked, #d20.locked {
+  opacity: 0.45; filter: grayscale(1); cursor: not-allowed;
+  background: var(--panel) !important; border: 1px dashed var(--line) !important; color: var(--muted);
+}
+.card.locked:hover { border-color: var(--line) !important; }
+
+/* ---------- Damage counter ---------- */
+#damage {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2;
+  display: flex; align-items: baseline; gap: 6px; padding: 3px 14px; border-radius: 999px;
+  background: var(--bg); border: 1px solid var(--line); pointer-events: none;
+}
+#damage .dmg-label { font-size: 9px; font-weight: 700; letter-spacing: 0.12em; color: var(--muted); }
+#damage .dmg-num { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent-light); min-width: 14px; text-align: center; }
+#damage.negated { border-color: var(--flash); box-shadow: 0 0 12px 2px var(--flash); }
+#damage.negated .dmg-label { color: var(--flash); }
+.played.perfect { border-color: var(--flash); box-shadow: 0 0 10px 2px var(--flash); }
+.played.perfect .die::after { content: " ★"; }
