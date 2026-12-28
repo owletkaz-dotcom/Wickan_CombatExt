@@ -5,17 +5,24 @@
 //   Precision: one Precision fuses ONCE with a complete 3×Finesse (priority) or, if there
 //              is none, with a single Strike.
 //   Strike   : only fuses with a Precision, once.
-//   Base     : never fuses.
+//   Base     : never fuses with Attack cards. As a REACTION it fuses with a Defense card (anyone's),
+//              as many Base as you like; it can't be played in a reaction without a Defense on the board.
 //
-// Results are added together. Only cards played by the SAME player in the SAME turn fuse.
+// Results are added together. Attack cards only fuse with cards played by the SAME player in the SAME turn.
 // Every successful fusion also gives that player one random card (see main.js).
-import { CARDS, MAX_STACK } from "./cards.js?v=25";
+import { CARDS, MAX_STACK } from "./cards.js?v=26";
 
 export const FUSION_WAIT_MS = 700;  // total wait (0.7 s) between playing a card and the fusion happening
 export const FUSION_PULSE_MS = 250; // the last part of that wait, when the cards about to merge pulse
 
 // Returns { removeIds, tile } for the next fusion that can happen, or null
 export function planFusion(board, seq, playerId) {
+  const plan = planOne(board, seq, playerId);
+  if (plan) plan.tile.fuserId = playerId; // the player who played the card that fused (draws the reward)
+  return plan;
+}
+
+function planOne(board, seq, playerId) {
   const mine = board.filter((m) => m.card && m.seq === seq && m.playerId === playerId);
   const singles = (kind) => mine.filter((m) => m.kind === kind && !m.fusion);
 
@@ -38,6 +45,20 @@ export function planFusion(board, seq, playerId) {
     const strike = singles("strike")[0];
     if (strike) return build([precision, strike], { kind: "precision", fusion: "precision", count: 2, label: "Precision+Strike", short: "P+S" });
   }
+
+  // 3) a Base played as a reaction joins a Defense card on the reaction stage (any player's)
+  const base = singles("base").find((m) => m.reaction);
+  if (base) {
+    const defenses = board.filter((m) => m.card && m.seq === seq && m.reaction && m.kind === "defense" && m.id !== base.id && (!m.fusion || m.fusion === "stack-defense" || m.fusion === "defense-base"));
+    const target = defenses.sort((a, b) => (a.bases || 0) - (b.bases || 0))[0];
+    if (target) {
+      const dcount = target.fusion === "defense-base" ? target.dcount : target.count || 1;
+      const bases = (target.bases || 0) + 1;
+      const lead = dcount > 1 ? `${dcount}×` : "";
+      const tail = bases > 1 ? `${bases}×` : "";
+      return build([target, base], { kind: "defense", fusion: "defense-base", dcount, bases, count: dcount + bases, label: `${lead}Defense+${tail}Base`, short: `${lead}D+${tail}B`, reaction: true });
+    }
+  }
   return null;
 }
 
@@ -56,6 +77,7 @@ function build(members, extra) {
       rolls: [total],
       mod: 0,
       bonus: 0,
+      reaction: !!members[0].reaction,
       perfect: members.some((m) => m.perfect), // a fused Defense keeps its perfect defense
       statLabel: "",
       statBonus: 0,

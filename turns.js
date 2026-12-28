@@ -19,7 +19,8 @@ export function normalize(data) {
   const activeId = list.some((e) => e.id === d.activeId) ? d.activeId : null;
   // seq counts every turn change; history lists the turns already finished this round
   const history = Array.isArray(d.history) ? d.history.filter((h) => h && Number.isFinite(h.seq)) : [];
-  return { round: d.round || 1, activeId, seq: Number.isFinite(d.seq) ? d.seq : 0, history, list };
+  // endRequested: the player whose turn it is pressed "Next turn" to tell the GM they are done
+  return { round: d.round || 1, activeId, seq: Number.isFinite(d.seq) ? d.seq : 0, history, list, endRequested: !!d.endRequested && !!activeId };
 }
 
 // How likely each remaining token is to be picked: [{ entry, chance }] (chances add up to 1)
@@ -57,6 +58,7 @@ export function endTurn(initiative, random = Math.random) {
     active.done = true;
     next.history.push({ seq: next.seq, name: active.name, value: active.value, ownerId: active.ownerId || "", ownerName: active.ownerName || "" });
   }
+  next.endRequested = false;
   next.seq += 1; // a new turn starts: the board is fresh
 
   let remaining = next.list.filter((e) => !e.done);

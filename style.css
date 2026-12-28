@@ -283,3 +283,8 @@ header h2 { margin: 0; flex: 1; }
 .played { position: relative; }
 .plus-one { position: absolute; top: -4px; right: -2px; font-weight: 800; font-size: 13px; color: var(--flash); text-shadow: 0 0 6px var(--flash); pointer-events: none; animation: plus-one 1s ease-out forwards; }
 @keyframes plus-one { 0% { opacity: 0; transform: translateY(6px) scale(.7); } 20% { opacity: 1; transform: translateY(-2px) scale(1.2); } 100% { opacity: 0; transform: translateY(-16px) scale(1); } }
+
+/* GM's "Next turn" turns black when the player whose turn it is says they are done */
+#next-turn.alert { background: #000 !important; color: #fff !important; border: 1px solid var(--flash) !important; box-shadow: 0 0 10px 1px var(--flash); animation: alert-pulse 1.4s ease-in-out infinite; }
+@keyframes alert-pulse { 50% { box-shadow: 0 0 2px 0 var(--flash); } }
+#next-turn:disabled { opacity: .45; cursor: not-allowed; }

@@ -55,9 +55,13 @@ F5 and Ctrl + F5 in Owlbear. The version label tells you which files are loaded.
 - Each stage of the board holds 5 cards. When full, the hand is greyed out except cards that can fuse with a card on the board (those fuse directly, with no new tile).
 
 ## Cards (see `cards.js`)
-- Attack: **Finesse** 1D3 (fuses with other Finesse, up to 3), **Precision** 1D5 (fuses once with 3 Finesse, else a Strike), **Strike** 1D10 (rolls again on 10).
+- Attack: **Finesse** 1D3 (fuses with other Finesse, up to 3), **Precision** 1D5 (fuses once with 3 Finesse, else a Strike), **Strike** 1D10 (rolls another D5 on a 10). Finesse, Precision and Strike can only be played on your own turn.
 - Cards show as F, P, S, D, B (A) with the dice under the letter. Auxiliary (A) exists but is not in the deck yet (`inDeck: false` in `cards.js`).
-- **Base** 1D5: never fuses. Every time a Base is played, each Base on that stage (the new one too) gains +1 and flashes "+1". It also gets +1 when it fills the 5th spot.
+- **Base** 1D5: never fuses with Attack cards. As a reaction it fuses into a Defense card (anyone's) and can only be played when a Defense is on the board. Every time a Base is played, each Base on that stage (the new one too) gains +1 and flashes "+1". It also gets +1 when it fills the 5th spot.
 - Fusing 3 or more cards draws 2 cards (fusing 2 draws 1).
 - **Damage counter**: the number in the middle of the Board = Attack cards (F, P, S, B) minus Defense, never below 0. It resets to 0 when a turn ends or Clear is pressed.
 - Auxiliary: **Defense** 1D10 (reaction only, fuses with other Defense up to 3; rolling a 10 is a *perfect defense* that negates ALL damage), **Auxiliary** 1D10 (+1 for each Auxiliary card on the board, action or reaction).
+
+## Turn and reaction rules
+- Only the GM can press Next turn and Clear. The player whose turn it is can press Next turn to tell the GM they are done: the GM's Next turn button turns black.
+- When it is not your turn, players may drop ONE card on the Reaction board (Base cards that join a Defense don't count). The GM can fill the whole stage (5 cards).

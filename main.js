@@ -1,11 +1,11 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=25";
-import { normalize, endTurn, chances } from "./turns.js?v=25";
-import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=25";
-import { CARDS, randomCardKind, inDeck } from "./cards.js?v=25";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=25";
+import { rollDice } from "./actions.js?v=26";
+import { normalize, endTurn, chances } from "./turns.js?v=26";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=26";
+import { CARDS, randomCardKind, inDeck } from "./cards.js?v=26";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=26";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -51,7 +51,8 @@ const BOARD_LIMIT = 300;
 const DISCARDS_PER_TURN = 2;
 const REFILLS_PER_TURN = 1;
 const DEAL_STAGGER_MS = 70; // gap between cards appearing when you refill your hand
-const BOARD_CARD_LIMIT = 5; // cards allowed on one stage of the board
+const BOARD_CARD_LIMIT = 5;
+const REACTION_CARDS_PER_PLAYER = 1; // non-GM players: cards they may drop on the reaction board per turn // cards allowed on one stage of the board
 
 // ----- The cards (see cards.js) -----
 const HAND_SIZE = 5;
@@ -141,7 +142,15 @@ async function saveInitiative() {
 // Here we only show the round and whose turn it is.
 function renderInitiative() {
   $("round").textContent = `Round ${initiative.round}`;
+  const active = initiative.list.find((e) => e.id === initiative.activeId);
+  const mine = !!(active && active.ownerId === myId);
   $("next-turn").textContent = initiative.activeId ? "Next turn" : "Start round";
+  // Only the GM moves the turn on. The player whose turn it is can press it to tell the GM they are done.
+  $("next-turn").disabled = !isGM && !mine;
+  $("next-turn").title = isGM ? "" : mine ? "Tell the GM your turn is over" : "Only the GM moves to the next turn";
+  $("next-turn").classList.toggle("alert", isGM && initiative.endRequested); // black = a player is done
+  $("init-clear").hidden = !isGM; // Clear is for the GM only
+  $("init-clear").style.display = isGM ? "" : "none";
   $("prev-turn").disabled = initiative.history.length === 0;
   if (viewBack > initiative.history.length) viewBack = 0;
   renderBoard();
@@ -214,12 +223,21 @@ function setupInitiativeControls() {
 
   $("next-turn").onclick = () => {
     if (initiative.list.length === 0) return;
+    if (!isGM) { // a player: just tell the GM
+      const me = initiative.list.find((e) => e.id === initiative.activeId);
+      if (!me || me.ownerId !== myId || initiative.endRequested) return;
+      initiative = { ...initiative, endRequested: true };
+      saveInitiative();
+      showToast("The GM has been told your turn is over.", 2000);
+      return;
+    }
     viewBack = 0;
     initiative = endTurn(initiative); // greys out the finished token, randomly picks the next
     saveInitiative();
   };
 
   $("init-clear").onclick = () => {
+    if (!isGM) return;
     initiative = { ...normalize(null), seq: initiative.seq + 1 };
     viewBack = 0;
     saveInitiative();
@@ -445,7 +463,7 @@ function addToBoard(msg) {
 // Every time a Base card is played, each Base card already on that stage gains +1 (everyone does the same sum)
 function bumpBase(msg) {
   const def = CARDS[msg.kind];
-  if (!def || !def.bonusPerBasePlay) return [];
+  if (!def || !def.bonusPerBasePlay || msg.reaction) return [];
   const view = { ownerId: (initiative.list.find((e) => e.id === initiative.activeId) || {}).ownerId };
   const side = isReaction(msg, view);
   const hit = board.filter((m) => m.seq === msg.seq && m.card && m.kind === msg.kind && isReaction(m, view) === side);
@@ -479,14 +497,39 @@ const boardFull = () => myStageCount() >= BOARD_CARD_LIMIT;
 
 // Would this kind of card fuse with something already on the board?
 function wouldFuse(kind) {
-  const hyp = { id: "__new", card: true, seq: initiative.seq, playerId: myId, who: playerName, kind, total: 1 };
+  const hyp = { id: "__new", card: true, seq: initiative.seq, playerId: myId, who: playerName, kind, total: 1, reaction: myStageIsReaction() };
   const plan = planFusion([...board, hyp], initiative.seq, myId);
   return !!plan && plan.removeIds.includes("__new");
 }
 
 // Defense can only be played as a reaction; a full board only takes cards that fuse
-const reactionBlocked = (kind) => !!CARDS[kind].reactionOnly && !myStageIsReaction();
+// Why a card can't be played right now ("" = it can)
+function playBlock(kind) {
+  const def = CARDS[kind];
+  const reaction = myStageIsReaction();
+  if (def.reactionOnly && !reaction) return `${def.name} can only be played as a reaction (not on your own turn).`;
+  if (def.turnOnly && reaction) return `${def.name} can only be played on your own turn.`;
+  if (reaction && def.reactionNeedsDefense && !board.some((m) => m.card && m.seq === initiative.seq && m.reaction && m.kind === "defense")) {
+    return `${def.name} can only be played as a reaction when a Defense card is on the board.`;
+  }
+  // players get ONE card on the reaction board (Base cards that join a Defense don't count); the GM can fill it
+  if (reaction && !isGM && !def.reactionNeedsDefense && reactionDrops() >= REACTION_CARDS_PER_PLAYER) {
+    return `You can only play ${REACTION_CARDS_PER_PLAYER} card as a reaction (Base cards joining a Defense don't count).`;
+  }
+  return "";
+}
+const reactionBlocked = (kind) => !!playBlock(kind);
 const canPlay = (kind) => !reactionBlocked(kind) && (!boardFull() || wouldFuse(kind));
+
+function reactionDrops() {
+  if (used.seq !== initiative.seq) used = { seq: initiative.seq, discard: 0, refill: 0 };
+  return used.react || 0;
+}
+function countReactionDrop() {
+  reactionDrops();
+  used.react = (used.react || 0) + 1;
+  save(LIMIT_KEY, used);
+}
 
 // Greys out what can't be played (full board), except cards that can still fuse
 function refreshHandLock() {
@@ -535,7 +578,7 @@ function applyFuse(data) {
   }
   if (data.direct) countAction(data.tile.seq, data.tile.playerId); // played straight into a fusion
   refreshHandLock();
-  if (data.tile.playerId === myId) scheduleFusion(); // maybe the new card can fuse again (D6 + 3D3)
+  if (data.tile.playerId === myId || data.tile.fuserId === myId) scheduleFusion(); // maybe the new card can fuse again (D6 + 3D3)
 }
 
 // A fusion gives the fuser one random card
@@ -566,12 +609,14 @@ function auxiliaryBonus() {
 function buildMessage(label, kind, card) {
   const def = card ? CARDS[kind] : null;
   const sides = def ? def.sides : 20;
-  const rolls = def && def.explodes ? rollD10() : rollDice(`1d${sides}`).rolls; // 10 rolls again
+  let rolls = rollDice(`1d${sides}`).rolls;
+  if (def && def.explodes && rolls[0] === sides) rolls = [...rolls, 1 + Math.floor(Math.random() * (def.explodeSides || sides))]; // a 10 adds one more roll (1D5 for Strike)
+  const reaction = myStageIsReaction();
   let bonus = 0;
   let bonusNote = "";
   if (def && def.bonusPerAux) { bonus = auxiliaryBonus(); bonusNote = "Auxiliary"; }
-  if (def && def.bonusPerBasePlay && myStageCount() > 0) { bonus += def.bonusPerBasePlay; bonusNote = "Base"; } // no +1 when it is the only card there
-  if (def && def.bonusWhenFull && myStageCount() >= BOARD_CARD_LIMIT - 1) { bonus += def.bonusWhenFull; bonusNote = bonusNote ? bonusNote + " + Board full" : "Board full"; }
+  if (def && def.bonusPerBasePlay && !reaction && myStageCount() > 0) { bonus += def.bonusPerBasePlay; bonusNote = "Base"; } // no +1 when it is the only card there
+  if (def && def.bonusWhenFull && !reaction && myStageCount() >= BOARD_CARD_LIMIT - 1) { bonus += def.bonusWhenFull; bonusNote = bonusNote ? bonusNote + " + Board full" : "Board full"; }
   const perfect = !!(def && def.perfectOn && rolls[0] === def.perfectOn); // perfect defense
   return {
     id: crypto.randomUUID(),
@@ -591,6 +636,7 @@ function buildMessage(label, kind, card) {
     total: rolls.reduce((a, b) => a + b, 0) + bonus,
     seq: initiative.seq, // which turn this belongs to
     card, // played from a hand (gets the card-play animation)
+    reaction, // played onto the reaction stage
     count: 1,
   };
 }
@@ -708,14 +754,16 @@ function renderHand(fresh = new Set()) {
       slot.append(name, die);
       slot.onclick = () => {
         if (slot.disabled) return;
-        if (reactionBlocked(card.kind)) {
-          showToast(`${def.name} can only be played as a reaction (not on your own turn).`, 2500);
+        const why = playBlock(card.kind);
+        if (why) {
+          showToast(why, 2500);
           return;
         }
         if (!canPlay(card.kind)) {
           showToast(`The board is full (${BOARD_CARD_LIMIT} cards).`, 2000);
           return;
         }
+        if (myStageIsReaction() && !def.reactionNeedsDefense) countReactionDrop();
         removeCard(i, "flash"); // cards are used up when played
         postRoll(def.name, card.kind, true);
       };
@@ -781,6 +829,7 @@ OBR.onReady(async () => {
   playerName = await OBR.player.getName();
   myId = OBR.player.id || "";
   try { isGM = (await OBR.player.getRole()) === "GM"; } catch {}
+  renderInitiative();
 
   // Load shared initiative and keep it in sync
   const meta = await OBR.room.getMetadata();
