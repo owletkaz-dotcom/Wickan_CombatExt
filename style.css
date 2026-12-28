@@ -288,3 +288,7 @@ header h2 { margin: 0; flex: 1; }
 #next-turn.alert { background: #000 !important; color: #fff !important; border: 1px solid var(--flash) !important; box-shadow: 0 0 10px 1px var(--flash); animation: alert-pulse 1.4s ease-in-out infinite; }
 @keyframes alert-pulse { 50% { box-shadow: 0 0 2px 0 var(--flash); } }
 #next-turn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* right-click Clear: the button flashes black while every hand is discarded */
+#init-clear.flash-black { animation: clear-black .7s ease-out; }
+@keyframes clear-black { 0%, 40% { background: #000; color: #fff; box-shadow: 0 0 12px 2px #000; } 100% { box-shadow: none; } }

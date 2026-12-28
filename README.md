@@ -65,3 +65,4 @@ F5 and Ctrl + F5 in Owlbear. The version label tells you which files are loaded.
 ## Turn and reaction rules
 - Only the GM can press Next turn and Clear. The player whose turn it is can press Next turn to tell the GM they are done: the GM's Next turn button turns black.
 - When it is not your turn, players may drop ONE card on the Reaction board (Base cards that join a Defense don't count). The GM can fill the whole stage (5 cards).
+- GM: right-click **Clear** to flash it black and discard everyone's hand (the initiative is not cleared).

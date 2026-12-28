@@ -1,11 +1,11 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=28";
-import { normalize, endTurn, chances } from "./turns.js?v=28";
-import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=28";
-import { CARDS, randomCardKind, inDeck } from "./cards.js?v=28";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=28";
+import { rollDice } from "./actions.js?v=29";
+import { normalize, endTurn, chances } from "./turns.js?v=29";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=29";
+import { CARDS, randomCardKind, inDeck } from "./cards.js?v=29";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=29";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -241,6 +241,16 @@ function setupInitiativeControls() {
     initiative = { ...normalize(null), seq: initiative.seq + 1 };
     viewBack = 0;
     saveInitiative();
+  };
+
+  // Right-click Clear (GM): flash black and discard EVERY player's hand. The initiative is left alone.
+  $("init-clear").oncontextmenu = (e) => {
+    e.preventDefault();
+    if (!isGM) return;
+    const btn = $("init-clear");
+    btn.classList.remove("flash-black"); void btn.offsetWidth; btn.classList.add("flash-black");
+    setTimeout(() => btn.classList.remove("flash-black"), 700);
+    OBR.broadcast.sendMessage(NOTICE_CHANNEL, { kind: "wipe", who: playerName, seq: initiative.seq, playerId: myId }, { destination: "ALL" }).catch(() => {});
   };
 
   $("prev-turn").onclick = () => {
@@ -666,6 +676,11 @@ function announceHand(kind, detail, drew = 1) {
 
 // Hand announcements pop up in the bottom-right corner of the Owlbear screen for 4 seconds
 function showNotice(n) {
+  if (n.kind === "wipe") { // the GM discarded every hand (not a player action, doesn't use up discards)
+    hand.forEach((c, i) => c && removeCard(i, "ashing"));
+    showToast(`${n.who} discarded everyone's hands.`, 4000);
+    return;
+  }
   if (n.kind !== "fuse") countAction(n.seq, n.playerId); // fusing is not a player action
   showToast(
     n.kind === "refill"
