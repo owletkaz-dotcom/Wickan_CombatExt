@@ -4,6 +4,8 @@
 //  sides:        the die the card rolls (1D3, 1D5, 1D10)
 //  explodes:     a roll of 10 rolls again and adds to the result (flashes silver)
 //  reactionOnly: can only be played when it is NOT your turn
+//  counter:      can ALSO be played in a reaction as the one Counter Attack (it can fuse with your own Finesse / Precision)
+//  counterJoin:  in a reaction it can only join your own full 3×Finesse counter attack
 //  turnOnly:     can only be played on your own turn (never as a reaction)
 //  explodeSides: when "explodes" triggers (a roll of 10) the extra roll uses this die (1D5)
 //  reactionNeedsDefense: as a reaction it can only be played when a Defense card is on the board; it then fuses into that Defense
@@ -17,12 +19,12 @@
 //  bonusPerAux:  adds +1 for every Auxiliary card on the board (counting itself)
 export const CARDS = {
   finesse: {
-    abbr: "F", name: "Finesse", sides: 3, group: "light", attack: true, turnOnly: true,
-    info: "Attack. 1D3. Fuses with other Finesse cards (up to 3). Cannot be played when it is not your turn.",
+    abbr: "F", name: "Finesse", sides: 3, group: "light", attack: true, counter: true,
+    info: "Attack. 1D3. Fuses with other Finesse cards (up to 3). In a reaction it is a Counter Attack (only one on the board; only your own Finesse and Precision can fuse with it).",
   },
   precision: {
-    abbr: "P", name: "Precision", sides: 5, group: "medium", attack: true, turnOnly: true,
-    info: "Attack. 1D5. Fuses once with Finesse or Strike cards (a full 3 Finesse first, otherwise a Strike). Cannot be played when it is not your turn.",
+    abbr: "P", name: "Precision", sides: 5, group: "medium", attack: true, counterJoin: true,
+    info: "Attack. 1D5. Fuses once with Finesse or Strike cards (a full 3 Finesse first, otherwise a Strike). Not playable in a reaction, except to join your own 3×Finesse counter attack.",
   },
   strike: {
     abbr: "S", name: "Strike", sides: 10, group: "heavy", attack: true, explodes: true, explodeSides: 5, turnOnly: true,

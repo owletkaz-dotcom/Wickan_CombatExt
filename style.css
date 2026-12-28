@@ -292,3 +292,9 @@ header h2 { margin: 0; flex: 1; }
 /* right-click Clear: the button flashes black while every hand is discarded */
 #init-clear.flash-black { animation: clear-black .7s ease-out; }
 @keyframes clear-black { 0%, 40% { background: #000; color: #fff; box-shadow: 0 0 12px 2px #000; } 100% { box-shadow: none; } }
+
+/* split counter: Counter Attack (left) | damage (right) */
+#damage .ctr-num { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); min-width: 14px; text-align: center; }
+#damage .split { align-self: stretch; width: 1px; background: var(--accent); margin: 0 4px; }
+#damage { gap: 8px; align-items: center; }
+.played.counter .die::after { content: " ↩"; }

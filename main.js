@@ -1,11 +1,11 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=30";
-import { normalize, endTurn, chances } from "./turns.js?v=30";
-import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=30";
-import { CARDS, randomCardKind, inDeck } from "./cards.js?v=30";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=30";
+import { rollDice } from "./actions.js?v=31";
+import { normalize, endTurn, chances } from "./turns.js?v=31";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=31";
+import { CARDS, MAX_STACK, randomCardKind, inDeck } from "./cards.js?v=31";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=31";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -332,6 +332,7 @@ function renderPlayedCard(msg, animate) {
   if (msg.id) el.dataset.id = msg.id;
   if (msg.fusion) el.classList.add("fused");
   if (msg.perfect) el.classList.add("perfect");
+  if (msg.counter) el.classList.add("counter");
   const die = document.createElement("div");
   die.className = "die";
   die.textContent = msg.short || (CARDS[msg.kind] && CARDS[msg.kind].abbr) || msg.label;
@@ -409,18 +410,26 @@ function renderBoard() {
   $("board-live").hidden = view.live;
   clearTimeout(damageTimer); // a late update from the previous turn must not repaint the counter
   shownDamage = 0;
+  shownCounter = 0;
   renderDamage(false);
 }
 
 // ---------- Damage counter (centre of the board) ----------
 // Attack cards add up; Defense cards take their result off. A perfect Defense (rolled 10) negates it all.
 function damageFor(seq) {
-  const tiles = board.filter((m) => m.seq === seq && m.card && CARDS[m.kind]);
+  const tiles = board.filter((m) => m.seq === seq && m.card && CARDS[m.kind] && !m.counter); // counter attacks are counted separately
   if (tiles.some((m) => CARDS[m.kind].defends && m.perfect)) return { value: 0, negated: true };
   const sum = (test) => tiles.filter((m) => test(CARDS[m.kind])).reduce((total, m) => total + m.total, 0);
   return { value: Math.max(0, sum((c) => c.attack) - sum((c) => c.defends)), negated: false };
 }
 
+// The Counter Attack (a reaction Finesse, fused or not): its own total, left of the line
+function counterFor(seq) {
+  const tiles = board.filter((m) => m.seq === seq && m.card && m.counter);
+  return tiles.length ? { value: tiles.reduce((t, m) => t + m.total, 0) } : null;
+}
+
+let shownCounter = 0;
 let shownDamage = 0;
 let damageTimer = null;
 function scheduleDamage() { // after the new tile finishes counting up
@@ -435,6 +444,14 @@ function renderDamage(animate) {
   if (animate && !negated && value !== shownDamage) countUp(num, value, 450, shownDamage);
   else num.textContent = negated ? "0" : value;
   shownDamage = value;
+  const counter = counterFor(viewedTurn().seq);
+  const cnum = box.querySelector(".ctr-num");
+  cnum.hidden = box.querySelector(".split").hidden = !counter;
+  if (counter) {
+    if (animate && counter.value !== shownCounter) countUp(cnum, counter.value, 450, shownCounter);
+    else cnum.textContent = counter.value;
+  }
+  shownCounter = counter ? counter.value : 0;
 }
 
 // Forget rolls from turns that are no longer in the live turn or this round's history
@@ -524,18 +541,38 @@ function playBlock(kind) {
   const def = CARDS[kind];
   const reaction = myStageIsReaction();
   if (def.reactionOnly && !reaction) return `${def.name} can only be played as a reaction (not on your own turn).`;
-  if (def.turnOnly && reaction) return `${def.name} can only be played on your own turn.`;
+  const mineC = counterStats(myId);
+  const joining = (def.counter || def.counterJoin) && mineC.any; // adds to MY counter attack
+  if (reaction && def.counter) {
+    if (board.some((m) => m.card && m.seq === initiative.seq && m.counter && m.playerId !== myId)) return "Only one Counter Attack can be played this turn, and somebody already did.";
+    if (mineC.finesse >= MAX_STACK) return "Your counter attack already has 3 Finesse.";
+  } else if (reaction && def.counterJoin) {
+    if (mineC.finesse < MAX_STACK || mineC.precision) return `${def.name} can only join your own 3×Finesse counter attack.`;
+  } else if (def.turnOnly && reaction) return `${def.name} can only be played on your own turn.`;
   if (reaction && def.reactionNeedsDefense && !board.some((m) => m.card && m.seq === initiative.seq && m.reaction && m.kind === "defense")) {
     return `${def.name} can only be played as a reaction when a Defense card is on the board.`;
   }
   // players get ONE card on the reaction board (Base cards that join a Defense don't count); the GM can fill it
-  if (reaction && !isGM && !def.reactionNeedsDefense && reactionDrops() >= REACTION_CARDS_PER_PLAYER) {
+  if (reaction && !isGM && !def.reactionNeedsDefense && !joining && reactionDrops() >= REACTION_CARDS_PER_PLAYER) {
     return `You can only play ${REACTION_CARDS_PER_PLAYER} card as a reaction (Base cards joining a Defense don't count).`;
   }
   return "";
 }
 const reactionBlocked = (kind) => !!playBlock(kind);
 const canPlay = (kind) => !reactionBlocked(kind) && (!boardFull() || wouldFuse(kind));
+
+// How much of a Counter Attack a player has on the board (waiting cards count too)
+function counterStats(playerId) {
+  const out = { any: false, finesse: 0, precision: 0 };
+  board.filter((m) => m.card && m.seq === initiative.seq && m.counter && m.playerId === playerId).forEach((m) => {
+    out.any = true;
+    if (m.fusion === "precision") { out.finesse += 3; out.precision += 1; }
+    else if (m.kind === "precision") out.precision += 1;
+    else if (m.fusion === "stack-finesse") out.finesse += m.count || 0;
+    else if (m.kind === "finesse") out.finesse += 1;
+  });
+  return out;
+}
 
 function reactionDrops() {
   if (used.seq !== initiative.seq) used = { seq: initiative.seq, discard: 0, refill: 0 };
@@ -660,6 +697,7 @@ function buildMessage(label, kind, card) {
     seq: initiative.seq, // which turn this belongs to
     card, // played from a hand (gets the card-play animation)
     reaction, // played onto the reaction stage
+    counter: reaction && !!(def && (def.counter || def.counterJoin)), // a Counter Attack
     count: 1,
   };
 }
@@ -791,7 +829,7 @@ function renderHand(fresh = new Set()) {
           showToast(`The board is full (${BOARD_CARD_LIMIT} cards).`, 2000);
           return;
         }
-        if (myStageIsReaction() && !def.reactionNeedsDefense) countReactionDrop();
+        if (myStageIsReaction() && !def.reactionNeedsDefense && !((def.counter || def.counterJoin) && counterStats(myId).any)) countReactionDrop();
         removeCard(i, "flash"); // cards are used up when played
         postRoll(def.name, card.kind, true);
       };

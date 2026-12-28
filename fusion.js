@@ -10,7 +10,7 @@
 //
 // Results are added together. Attack cards only fuse with cards played by the SAME player in the SAME turn.
 // Every successful fusion also gives that player one random card (see main.js).
-import { CARDS, MAX_STACK } from "./cards.js?v=30";
+import { CARDS, MAX_STACK } from "./cards.js?v=31";
 
 export const FUSION_WAIT_MS = 700;  // total wait (0.7 s) between playing a card and the fusion happening
 export const FUSION_PULSE_MS = 250; // the last part of that wait, when the cards about to merge pulse
@@ -41,7 +41,7 @@ function planOne(board, seq, playerId) {
   const precision = singles("precision")[0];
   if (precision) {
     const trio = mine.find((m) => m.fusion === "stack-finesse" && m.count === MAX_STACK);
-    if (trio) return build([precision, trio], { kind: "precision", fusion: "precision", count: 4, label: "Precision+3×Finesse", short: "P+3×F" });
+    if (trio) return build([precision, trio], { kind: "precision", fusion: "precision", count: 4, label: "Precision+3×Finesse", short: "P+3×F", reward: 2 });
     const strike = singles("strike")[0];
     if (strike) return build([precision, strike], { kind: "precision", fusion: "precision", count: 2, label: "Precision+Strike", short: "P+S" });
   }
@@ -84,8 +84,9 @@ function build(members, extra) {
       mod: 0,
       bonus: 0,
       reaction: !!members[0].reaction,
+      counter: members.some((m) => m.counter), // a counter attack stays a counter attack when it fuses
       rewarded,
-      reward: Math.max(0, rewarded - paid),
+      reward: extra.reward !== undefined ? extra.reward : Math.max(0, rewarded - paid), // Precision joining a 3×Finesse always draws 2
       perfect: members.some((m) => m.perfect), // a fused Defense keeps its perfect defense
       statLabel: "",
       statBonus: 0,

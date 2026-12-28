@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Marks &amp; Cards</title>
-  <link rel="stylesheet" href="style.css?v=30" />
-  <link rel="stylesheet" href="theme.css?v=30" />
+  <link rel="stylesheet" href="style.css?v=31" />
+  <link rel="stylesheet" href="theme.css?v=31" />
 </head>
 <body class="bar-page">
   <script>if (/[?&]mini=1/.test(location.search)) document.body.classList.add("mini");</script>
@@ -16,7 +16,7 @@
     <button data-tab="sheet">Sheet</button>
     <button data-tab="inventory">Inventory</button>
     <button id="toggle-strip" class="tab-tool" title="Show or hide the initiative sidebar">◀ Initiative</button>
-    <span id="version" title="Version of these files. Click the toolbar (sword) icon to hide or show the whole bar.">v30</span>
+    <span id="version" title="Version of these files. Click the toolbar (sword) icon to hide or show the whole bar.">v31</span>
     <button id="minimize" class="win-btn" title="Minimize the bar (click again to bring it back)">&#8212;</button>
   </nav>
 
@@ -38,7 +38,7 @@
         <button type="button" id="board-live" hidden>Back to current turn</button>
       </div>
       <div id="board-log">
-        <div id="damage" title="Damage so far this turn: attack cards minus Defense cards"><span class="dmg-num">0</span></div>
+        <div id="damage" title="Right: damage (attack cards minus Defense). Left: Counter Attack damage (only shown when someone counter attacks)"><span class="ctr-num" hidden>0</span><span class="split" hidden></span><span class="dmg-num">0</span></div>
         <div class="pane" id="pane-top"><div class="pane-body" id="board-top"></div></div>
         <div class="pane" id="pane-bottom"><div class="pane-body" id="board-bottom"></div></div>
       </div>
@@ -74,6 +74,6 @@
   <!-- GM only: how many actions the current player has taken this turn -->
   <span id="tracker" title="Actions taken this turn (only the GM sees this)" hidden>0</span>
 
-  <script type="module" src="main.js?v=30"></script>
+  <script type="module" src="main.js?v=31"></script>
 </body>
 </html>
