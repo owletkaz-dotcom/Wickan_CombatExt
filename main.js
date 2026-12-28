@@ -1,11 +1,11 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=24";
-import { normalize, endTurn, chances } from "./turns.js?v=24";
-import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=24";
-import { CARDS, randomCardKind, inDeck } from "./cards.js?v=24";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=24";
+import { rollDice } from "./actions.js?v=25";
+import { normalize, endTurn, chances } from "./turns.js?v=25";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=25";
+import { CARDS, randomCardKind, inDeck } from "./cards.js?v=25";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=25";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -379,6 +379,8 @@ function renderBoard() {
       : initiative.list.length ? "Press Start round" : ""
     : `Round ${initiative.round} · ${view.name}'s turn (${viewBack} back)${owner}`;
   $("board-live").hidden = view.live;
+  clearTimeout(damageTimer); // a late update from the previous turn must not repaint the counter
+  shownDamage = 0;
   renderDamage(false);
 }
 
@@ -392,6 +394,11 @@ function damageFor(seq) {
 }
 
 let shownDamage = 0;
+let damageTimer = null;
+function scheduleDamage() { // after the new tile finishes counting up
+  clearTimeout(damageTimer);
+  damageTimer = setTimeout(() => renderDamage(true), 750);
+}
 function renderDamage(animate) {
   const { value, negated } = damageFor(viewedTurn().seq);
   const box = $("damage");
@@ -417,7 +424,7 @@ function addToBoard(msg) {
   save(BOARD_KEY, board);
   if (viewBack === 0 && msg.seq === initiative.seq) {
     addToPane(msg, viewedTurn(), true); // only the new card animates
-    if (CARDS[msg.kind] && CARDS[msg.kind].bonusPerBasePlay) {
+    if (CARDS[msg.kind] && CARDS[msg.kind].bonusPerBasePlay && msg.bonus) {
       // the new Base and the ones already there flash +1 together
       setTimeout(() => [msg.id, ...bumped.map((b) => b.id)].forEach((id) => {
         const el = document.querySelector(`.played[data-id="${id}"]`);
@@ -428,7 +435,7 @@ function addToBoard(msg) {
         flashPlus(el);
       }), 650);
     }
-    setTimeout(() => renderDamage(true), 750); // after the tile finishes counting up
+    scheduleDamage(); // after the tile finishes counting up
     if (msg.perfect) showToast("Perfect defense! All damage is negated.", 2500);
   }
   if (msg.card && msg.playerId === myId) scheduleFusion();
@@ -524,7 +531,7 @@ function applyFuse(data) {
   if (viewBack === 0 && data.tile.seq === initiative.seq) {
     document.querySelectorAll(".played").forEach((el) => gone.has(el.dataset.id) && el.remove());
     addToPane(data.tile, viewedTurn(), true);
-    setTimeout(() => renderDamage(true), 750);
+    scheduleDamage();
   }
   if (data.direct) countAction(data.tile.seq, data.tile.playerId); // played straight into a fusion
   refreshHandLock();
@@ -563,7 +570,7 @@ function buildMessage(label, kind, card) {
   let bonus = 0;
   let bonusNote = "";
   if (def && def.bonusPerAux) { bonus = auxiliaryBonus(); bonusNote = "Auxiliary"; }
-  if (def && def.bonusPerBasePlay) { bonus += def.bonusPerBasePlay; bonusNote = "Base"; }
+  if (def && def.bonusPerBasePlay && myStageCount() > 0) { bonus += def.bonusPerBasePlay; bonusNote = "Base"; } // no +1 when it is the only card there
   if (def && def.bonusWhenFull && myStageCount() >= BOARD_CARD_LIMIT - 1) { bonus += def.bonusWhenFull; bonusNote = bonusNote ? bonusNote + " + Board full" : "Board full"; }
   const perfect = !!(def && def.perfectOn && rolls[0] === def.perfectOn); // perfect defense
   return {
