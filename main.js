@@ -1,11 +1,11 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=29";
-import { normalize, endTurn, chances } from "./turns.js?v=29";
-import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=29";
-import { CARDS, randomCardKind, inDeck } from "./cards.js?v=29";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=29";
+import { rollDice } from "./actions.js?v=30";
+import { normalize, endTurn, chances } from "./turns.js?v=30";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=30";
+import { CARDS, randomCardKind, inDeck } from "./cards.js?v=30";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=30";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -452,15 +452,15 @@ function addToBoard(msg) {
   save(BOARD_KEY, board);
   if (viewBack === 0 && msg.seq === initiative.seq) {
     addToPane(msg, viewedTurn(), true); // only the new card animates
-    if (CARDS[msg.kind] && CARDS[msg.kind].bonusPerBasePlay && msg.bonus) {
-      // the new Base and the ones already there flash +1 together
-      setTimeout(() => [msg.id, ...bumped.map((b) => b.id)].forEach((id) => {
+    if (CARDS[msg.kind] && CARDS[msg.kind].bonusPerBasePlay && msg.baseBonus) {
+      // the new Base and the ones already there flash their gain together
+      setTimeout(() => [{ id: msg.id, delta: msg.baseBonus }, ...bumped].forEach(({ id, delta }) => {
         const el = document.querySelector(`.played[data-id="${id}"]`);
         if (!el) return;
         const n = el.querySelector(".num");
         const m = board.find((x) => x.id === id);
         if (m && n) n.textContent = m.total;
-        flashPlus(el);
+        flashPlus(el, delta);
       }), 650);
     }
     scheduleDamage(); // after the tile finishes counting up
@@ -477,14 +477,20 @@ function bumpBase(msg) {
   const view = { ownerId: (initiative.list.find((e) => e.id === initiative.activeId) || {}).ownerId };
   const side = isReaction(msg, view);
   const hit = board.filter((m) => m.seq === msg.seq && m.card && m.kind === msg.kind && isReaction(m, view) === side);
-  hit.forEach((m) => { m.total += def.bonusPerBasePlay; m.bonus = (m.bonus || 0) + def.bonusPerBasePlay; m.bonusNote = "Base"; });
-  return hit;
+  // every Base on the stage (the new one too) gets +1 for EACH Base on the stage
+  const n = hit.length + 1;
+  if (!msg.baseBonus) return [];
+  return hit.map((m) => {
+    const delta = n - (m.baseBonus || 0);
+    m.total += delta; m.bonus = (m.bonus || 0) + delta; m.baseBonus = n; m.bonusNote = "Base";
+    return { id: m.id, delta };
+  });
 }
 
-function flashPlus(el) {
+function flashPlus(el, delta = 1) {
   const p = document.createElement("span");
   p.className = "plus-one";
-  p.textContent = "+1";
+  p.textContent = `+${delta}`;
   el.append(p);
   setTimeout(() => p.remove(), 1000);
 }
@@ -571,7 +577,7 @@ function runFusion() {
     const again = planFusion(board, initiative.seq, myId); // still valid?
     if (!again || again.tile.label !== plan.tile.label) return renderBoard();
     await OBR.broadcast.sendMessage(CHAT_CHANNEL, { type: "fuse", ...again }, { destination: "ALL" });
-    rewardCard(again.tile.label, again.tile.count);
+    rewardCard(again.tile.label, again.tile.reward);
   }, FUSION_PULSE_MS);
 }
 
@@ -592,8 +598,8 @@ function applyFuse(data) {
 }
 
 // A fusion gives the fuser one random card
-function rewardCard(label, count = 2) {
-  const want = count >= 3 ? 2 : 1; // fusing 3 or more cards draws 2
+function rewardCard(label, want = 1) {
+  if (want <= 0) return; // the cards in this fusion already paid for their draws
   const slots = [];
   hand.forEach((c, i) => { if (!c && slots.length < want) slots.push(i); });
   if (!slots.length) {
@@ -625,7 +631,13 @@ function buildMessage(label, kind, card) {
   let bonus = 0;
   let bonusNote = "";
   if (def && def.bonusPerAux) { bonus = auxiliaryBonus(); bonusNote = "Auxiliary"; }
-  if (def && def.bonusPerBasePlay && !reaction && myStageCount() > 0) { bonus += def.bonusPerBasePlay; bonusNote = "Base"; } // no +1 when it is the only card there
+  let baseBonus = 0;
+  if (def && def.bonusPerBasePlay && !reaction && myStageCount() > 0) {
+    // +1 for each Base on the stage, counting this one
+    const view = { ownerId: (initiative.list.find((e) => e.id === initiative.activeId) || {}).ownerId };
+    baseBonus = board.filter((m) => m.seq === initiative.seq && m.card && m.kind === kind && isReaction(m, view) === reaction).length + 1;
+    bonus += baseBonus; bonusNote = "Base";
+  } // no +1 when it is the only card there
   if (def && def.bonusWhenFull && !reaction && myStageCount() >= BOARD_CARD_LIMIT - 1) { bonus += def.bonusWhenFull; bonusNote = bonusNote ? bonusNote + " + Board full" : "Board full"; }
   const perfect = !!(def && def.perfectOn && rolls[0] === def.perfectOn); // perfect defense
   return {
@@ -639,6 +651,7 @@ function buildMessage(label, kind, card) {
     rolls,
     bonus,
     bonusNote,
+    baseBonus,
     perfect,
     mod: 0,
     statLabel: "",
@@ -660,7 +673,7 @@ async function postRoll(label, kind, card = false) {
     if (plan && plan.removeIds.includes(msg.id)) {
       const removeIds = plan.removeIds.filter((id) => id !== msg.id);
       await OBR.broadcast.sendMessage(CHAT_CHANNEL, { type: "fuse", direct: true, removeIds, tile: plan.tile }, { destination: "ALL" });
-      rewardCard(plan.tile.label, plan.tile.count);
+      rewardCard(plan.tile.label, plan.tile.reward);
       return;
     }
   }

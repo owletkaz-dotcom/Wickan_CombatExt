@@ -58,7 +58,8 @@ F5 and Ctrl + F5 in Owlbear. The version label tells you which files are loaded.
 - Attack: **Finesse** 1D3 (fuses with other Finesse, up to 3), **Precision** 1D5 (fuses once with 3 Finesse, else a Strike), **Strike** 1D10 (rolls another D5 on a 10). Finesse, Precision and Strike can only be played on your own turn.
 - Cards show as F, P, S, D, B (A) with the dice under the letter. Auxiliary (A) exists but is not in the deck yet (`inDeck: false` in `cards.js`).
 - **Base** 1D5: never fuses with Attack cards. As a reaction it fuses into a Defense card (anyone's) and can only be played when a Defense is on the board. Every time a Base is played, each Base on that stage (the new one too) gains +1 and flashes "+1". It also gets +1 when it fills the 5th spot.
-- Fusing 3 or more cards draws 2 cards (fusing 2 draws 1).
+- Fusing draws cards once per fusion total: 2 cards = 1 draw, 3 or more = 2 draws, even if the cards joined one at a time.
+- Base bonus: each Base on a stage gets +1 for every Base on that stage (so 3 Base = +3 each), as long as the stage has other cards.
 - **Damage counter**: the number in the middle of the Board = Attack cards (F, P, S, B) minus Defense, never below 0. It resets to 0 when a turn ends or Clear is pressed.
 - Auxiliary: **Defense** 1D10 (reaction only, fuses with other Defense up to 3; rolling a 10 is a *perfect defense* that negates ALL damage), **Auxiliary** 1D10 (+1 for each Auxiliary card on the board, action or reaction).
 

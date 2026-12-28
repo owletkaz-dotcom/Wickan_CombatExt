@@ -10,7 +10,7 @@
 //
 // Results are added together. Attack cards only fuse with cards played by the SAME player in the SAME turn.
 // Every successful fusion also gives that player one random card (see main.js).
-import { CARDS, MAX_STACK } from "./cards.js?v=29";
+import { CARDS, MAX_STACK } from "./cards.js?v=30";
 
 export const FUSION_WAIT_MS = 700;  // total wait (0.7 s) between playing a card and the fusion happening
 export const FUSION_PULSE_MS = 250; // the last part of that wait, when the cards about to merge pulse
@@ -62,7 +62,13 @@ function planOne(board, seq, playerId) {
   return null;
 }
 
+// Cards drawn for a finished fusion of this many cards: 2 cards -> 1, 3 or more -> 2.
+// Cards that were already fused earlier have been paid for, so joining more never pays twice.
+const rewardFor = (count) => (count >= 3 ? 2 : 1);
+
 function build(members, extra) {
+  const paid = members.reduce((sum, m) => sum + (m.rewarded || 0), 0);
+  const rewarded = rewardFor(extra.count);
   const total = members.reduce((sum, m) => sum + m.total, 0);
   return {
     removeIds: members.map((m) => m.id),
@@ -78,6 +84,8 @@ function build(members, extra) {
       mod: 0,
       bonus: 0,
       reaction: !!members[0].reaction,
+      rewarded,
+      reward: Math.max(0, rewarded - paid),
       perfect: members.some((m) => m.perfect), // a fused Defense keeps its perfect defense
       statLabel: "",
       statBonus: 0,
