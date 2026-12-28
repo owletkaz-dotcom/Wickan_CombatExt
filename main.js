@@ -1,11 +1,11 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=23";
-import { normalize, endTurn, chances } from "./turns.js?v=23";
-import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=23";
-import { CARDS, randomCardKind, inDeck } from "./cards.js?v=23";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=23";
+import { rollDice } from "./actions.js?v=24";
+import { normalize, endTurn, chances } from "./turns.js?v=24";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=24";
+import { CARDS, randomCardKind, inDeck } from "./cards.js?v=24";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=24";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -397,7 +397,6 @@ function renderDamage(animate) {
   const box = $("damage");
   const num = box.querySelector(".dmg-num");
   box.classList.toggle("negated", negated);
-  box.querySelector(".dmg-label").textContent = negated ? "NEGATED" : "DMG";
   if (animate && !negated && value !== shownDamage) countUp(num, value, 450, shownDamage);
   else num.textContent = negated ? "0" : value;
   shownDamage = value;
@@ -412,16 +411,47 @@ function pruneBoard() {
 
 // Show a new roll AND remember it (so it's still there if you hide/show the bar)
 function addToBoard(msg) {
+  const bumped = bumpBase(msg); // other Base cards on the stage each gain +1
   board.push(msg);
   board = board.slice(-BOARD_LIMIT);
   save(BOARD_KEY, board);
   if (viewBack === 0 && msg.seq === initiative.seq) {
     addToPane(msg, viewedTurn(), true); // only the new card animates
+    if (CARDS[msg.kind] && CARDS[msg.kind].bonusPerBasePlay) {
+      // the new Base and the ones already there flash +1 together
+      setTimeout(() => [msg.id, ...bumped.map((b) => b.id)].forEach((id) => {
+        const el = document.querySelector(`.played[data-id="${id}"]`);
+        if (!el) return;
+        const n = el.querySelector(".num");
+        const m = board.find((x) => x.id === id);
+        if (m && n) n.textContent = m.total;
+        flashPlus(el);
+      }), 650);
+    }
     setTimeout(() => renderDamage(true), 750); // after the tile finishes counting up
     if (msg.perfect) showToast("Perfect defense! All damage is negated.", 2500);
   }
   if (msg.card && msg.playerId === myId) scheduleFusion();
   refreshHandLock();
+}
+
+// Every time a Base card is played, each Base card already on that stage gains +1 (everyone does the same sum)
+function bumpBase(msg) {
+  const def = CARDS[msg.kind];
+  if (!def || !def.bonusPerBasePlay) return [];
+  const view = { ownerId: (initiative.list.find((e) => e.id === initiative.activeId) || {}).ownerId };
+  const side = isReaction(msg, view);
+  const hit = board.filter((m) => m.seq === msg.seq && m.card && m.kind === msg.kind && isReaction(m, view) === side);
+  hit.forEach((m) => { m.total += def.bonusPerBasePlay; m.bonus = (m.bonus || 0) + def.bonusPerBasePlay; m.bonusNote = "Base"; });
+  return hit;
+}
+
+function flashPlus(el) {
+  const p = document.createElement("span");
+  p.className = "plus-one";
+  p.textContent = "+1";
+  el.append(p);
+  setTimeout(() => p.remove(), 1000);
 }
 
 // ---------- Board space ----------
@@ -481,7 +511,7 @@ function runFusion() {
     const again = planFusion(board, initiative.seq, myId); // still valid?
     if (!again || again.tile.label !== plan.tile.label) return renderBoard();
     await OBR.broadcast.sendMessage(CHAT_CHANNEL, { type: "fuse", ...again }, { destination: "ALL" });
-    rewardCard(again.tile.label);
+    rewardCard(again.tile.label, again.tile.count);
   }, FUSION_PULSE_MS);
 }
 
@@ -502,16 +532,18 @@ function applyFuse(data) {
 }
 
 // A fusion gives the fuser one random card
-function rewardCard(label) {
-  const slot = hand.findIndex((c) => !c);
-  if (slot < 0) {
+function rewardCard(label, count = 2) {
+  const want = count >= 3 ? 2 : 1; // fusing 3 or more cards draws 2
+  const slots = [];
+  hand.forEach((c, i) => { if (!c && slots.length < want) slots.push(i); });
+  if (!slots.length) {
     showToast("Fusion! But your hand is full, so no card was drawn.", 2500);
     return;
   }
-  hand[slot] = { id: crypto.randomUUID(), kind: randomCardKind() };
+  slots.forEach((s) => { hand[s] = { id: crypto.randomUUID(), kind: randomCardKind() }; });
   save(handKey, hand);
-  renderHand(new Set([slot]));
-  announceHand("fuse", label);
+  renderHand(new Set(slots));
+  announceHand("fuse", label, slots.length);
 }
 
 // +1 for every Auxiliary card on the stage you are playing onto (the card itself counts)
@@ -531,7 +563,8 @@ function buildMessage(label, kind, card) {
   let bonus = 0;
   let bonusNote = "";
   if (def && def.bonusPerAux) { bonus = auxiliaryBonus(); bonusNote = "Auxiliary"; }
-  if (def && def.bonusWhenFull && myStageCount() >= BOARD_CARD_LIMIT - 1) { bonus = def.bonusWhenFull; bonusNote = "Board full"; }
+  if (def && def.bonusPerBasePlay) { bonus += def.bonusPerBasePlay; bonusNote = "Base"; }
+  if (def && def.bonusWhenFull && myStageCount() >= BOARD_CARD_LIMIT - 1) { bonus += def.bonusWhenFull; bonusNote = bonusNote ? bonusNote + " + Board full" : "Board full"; }
   const perfect = !!(def && def.perfectOn && rolls[0] === def.perfectOn); // perfect defense
   return {
     id: crypto.randomUUID(),
@@ -564,7 +597,7 @@ async function postRoll(label, kind, card = false) {
     if (plan && plan.removeIds.includes(msg.id)) {
       const removeIds = plan.removeIds.filter((id) => id !== msg.id);
       await OBR.broadcast.sendMessage(CHAT_CHANNEL, { type: "fuse", direct: true, removeIds, tile: plan.tile }, { destination: "ALL" });
-      rewardCard(plan.tile.label);
+      rewardCard(plan.tile.label, plan.tile.count);
       return;
     }
   }
@@ -574,8 +607,8 @@ async function postRoll(label, kind, card = false) {
 
 // ---------- D20 and your hand of cards ----------
 // Everyone sees a short announcement when somebody discards or refills their hand.
-function announceHand(kind, detail) {
-  OBR.broadcast.sendMessage(NOTICE_CHANNEL, { who: playerName, kind, detail, seq: initiative.seq, playerId: myId }, { destination: "ALL" }).catch(() => {});
+function announceHand(kind, detail, drew = 1) {
+  OBR.broadcast.sendMessage(NOTICE_CHANNEL, { who: playerName, kind, detail, drew, seq: initiative.seq, playerId: myId }, { destination: "ALL" }).catch(() => {});
 }
 
 // Hand announcements pop up in the bottom-right corner of the Owlbear screen for 4 seconds
@@ -585,7 +618,7 @@ function showNotice(n) {
     n.kind === "refill"
       ? `${n.who} refilled their hand (${n.detail} new)`
       : n.kind === "fuse"
-        ? `${n.who} fused ${n.detail} and drew a card`
+        ? `${n.who} fused ${n.detail} and drew ${n.drew > 1 ? n.drew + " cards" : "a card"}`
         : `${n.who} discarded a ${n.detail} card`,
     4000
   );

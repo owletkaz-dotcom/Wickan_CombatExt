@@ -9,6 +9,7 @@
 //  attack:       its result counts as damage on the board counter
 //  defends:      its result is taken OFF the damage counter
 //  perfectOn:    rolling this number is a perfect defense: ALL damage is negated
+//  bonusPerBasePlay: every time a Base is played, each Base on the stage (itself included) gains this much
 //  bonusWhenFull: + this much when the card fills the last (5th) spot of its stage
 //  bonusPerAux:  adds +1 for every Auxiliary card on the board (counting itself)
 export const CARDS = {
@@ -29,7 +30,7 @@ export const CARDS = {
     info: "Auxiliary. 1D10. Reaction only. Its result is taken off the damage. Fuses with other Defense (up to 3). Rolling a 10 is a perfect defense: ALL damage is negated.",
   },
   base: {
-    abbr: "B", name: "Base", sides: 5, group: "base", attack: true, bonusWhenFull: 1,
+    abbr: "B", name: "Base", sides: 5, group: "base", attack: true, bonusWhenFull: 1, bonusPerBasePlay: 1,
     info: "Attack. 1D5. Fuses with nothing. +1 when it fills the last spot of the board.",
   },
   auxiliary: {

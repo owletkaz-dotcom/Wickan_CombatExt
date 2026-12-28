@@ -274,9 +274,12 @@ header h2 { margin: 0; flex: 1; }
   display: flex; align-items: baseline; gap: 6px; padding: 3px 14px; border-radius: 999px;
   background: var(--bg); border: 1px solid var(--line); pointer-events: none;
 }
-#damage .dmg-label { font-size: 9px; font-weight: 700; letter-spacing: 0.12em; color: var(--muted); }
 #damage .dmg-num { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent-light); min-width: 14px; text-align: center; }
 #damage.negated { border-color: var(--flash); box-shadow: 0 0 12px 2px var(--flash); }
-#damage.negated .dmg-label { color: var(--flash); }
 .played.perfect { border-color: var(--flash); box-shadow: 0 0 10px 2px var(--flash); }
 .played.perfect .die::after { content: " ★"; }
+
+/* +1 flash on Base cards */
+.played { position: relative; }
+.plus-one { position: absolute; top: -4px; right: -2px; font-weight: 800; font-size: 13px; color: var(--flash); text-shadow: 0 0 6px var(--flash); pointer-events: none; animation: plus-one 1s ease-out forwards; }
+@keyframes plus-one { 0% { opacity: 0; transform: translateY(6px) scale(.7); } 20% { opacity: 1; transform: translateY(-2px) scale(1.2); } 100% { opacity: 0; transform: translateY(-16px) scale(1); } }
