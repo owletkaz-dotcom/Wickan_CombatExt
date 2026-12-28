@@ -1,11 +1,11 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=26";
-import { normalize, endTurn, chances } from "./turns.js?v=26";
-import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=26";
-import { CARDS, randomCardKind, inDeck } from "./cards.js?v=26";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=26";
+import { rollDice } from "./actions.js?v=27";
+import { normalize, endTurn, chances } from "./turns.js?v=27";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=27";
+import { CARDS, randomCardKind, inDeck } from "./cards.js?v=27";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=27";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -615,8 +615,8 @@ function buildMessage(label, kind, card) {
   let bonus = 0;
   let bonusNote = "";
   if (def && def.bonusPerAux) { bonus = auxiliaryBonus(); bonusNote = "Auxiliary"; }
-  if (def && def.bonusPerBasePlay && !reaction && myStageCount() > 0) { bonus += def.bonusPerBasePlay; bonusNote = "Base"; } // no +1 when it is the only card there
-  if (def && def.bonusWhenFull && !reaction && myStageCount() >= BOARD_CARD_LIMIT - 1) { bonus += def.bonusWhenFull; bonusNote = bonusNote ? bonusNote + " + Board full" : "Board full"; }
+  if (def && def.bonusPerBasePlay && myStageCount() > 0) { bonus += def.bonusPerBasePlay; bonusNote = "Base"; } // no +1 when it is the only card there
+  if (def && def.bonusWhenFull && myStageCount() >= BOARD_CARD_LIMIT - 1) { bonus += def.bonusWhenFull; bonusNote = bonusNote ? bonusNote + " + Board full" : "Board full"; }
   const perfect = !!(def && def.perfectOn && rolls[0] === def.perfectOn); // perfect defense
   return {
     id: crypto.randomUUID(),
