@@ -1,11 +1,11 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=33";
-import { normalize, endTurn, chances } from "./turns.js?v=33";
-import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=33";
-import { CARDS, MAX_STACK, randomCardKind, inDeck } from "./cards.js?v=33";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=33";
+import { rollDice } from "./actions.js?v=34";
+import { normalize, endTurn, chances } from "./turns.js?v=34";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=34";
+import { CARDS, MAX_STACK, randomCardKind, inDeck } from "./cards.js?v=34";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=34";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -174,7 +174,7 @@ function renderInitiative() {
   $("next-turn").classList.toggle("alert", isGM && initiative.endRequested); // black = a player is done
   $("init-clear").hidden = !isGM; // Clear is for the GM only
   $("init-clear").style.display = isGM ? "" : "none";
-  $("prev-turn").disabled = !isGM && initiative.history.length === 0; // the GM always uses it (left-click swaps hands)
+  $("prev-turn").disabled = !isGM && initiative.history.length === 0; // the GM keeps it enabled (right-click swaps hands)
   if (viewBack > initiative.history.length) viewBack = 0;
   renderBoard();
   renderTracker();
@@ -259,9 +259,9 @@ function setupInitiativeControls() {
     saveInitiative();
   };
 
-  // Players: left-click = Next turn. GM: left-click swaps between the two hands, right-click = Next turn.
-  $("next-turn").onclick = () => (isGM ? switchHand() : nextTurn());
-  $("next-turn").oncontextmenu = (e) => { if (!isGM) return; e.preventDefault(); nextTurn(); };
+  // Left-click = Next turn (everyone). GM only: right-click swaps between the two hands.
+  $("next-turn").onclick = nextTurn;
+  $("next-turn").oncontextmenu = (e) => { if (!isGM) return; e.preventDefault(); switchHand(); };
 
   // Clear button (GM):  left-click = clear the board,  middle-click = clear the initiative AND the board,  right-click = discard everyone's hands
   const clearBtn = $("init-clear");
@@ -296,8 +296,8 @@ function setupInitiativeControls() {
     if (viewBack < initiative.history.length) viewBack += 1;
     renderBoard();
   };
-  $("prev-turn").onclick = () => (isGM ? switchHand() : prevTurn());
-  $("prev-turn").oncontextmenu = (e) => { if (!isGM) return; e.preventDefault(); prevTurn(); };
+  $("prev-turn").onclick = prevTurn;
+  $("prev-turn").oncontextmenu = (e) => { if (!isGM) return; e.preventDefault(); switchHand(); };
   $("board-live").onclick = () => {
     viewBack = 0;
     renderBoard();
