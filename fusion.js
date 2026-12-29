@@ -10,20 +10,20 @@
 //
 // Results are added together. Attack cards only fuse with cards played by the SAME player in the SAME turn.
 // Every successful fusion also gives that player one random card (see main.js).
-import { CARDS, MAX_STACK } from "./cards.js?v=31";
+import { CARDS, MAX_STACK } from "./cards.js?v=32";
 
 export const FUSION_WAIT_MS = 700;  // total wait (0.7 s) between playing a card and the fusion happening
 export const FUSION_PULSE_MS = 250; // the last part of that wait, when the cards about to merge pulse
 
 // Returns { removeIds, tile } for the next fusion that can happen, or null
-export function planFusion(board, seq, playerId) {
-  const plan = planOne(board, seq, playerId);
+export function planFusion(board, seq, playerId, handNo = 1) {
+  const plan = planOne(board, seq, playerId, handNo);
   if (plan) plan.tile.fuserId = playerId; // the player who played the card that fused (draws the reward)
   return plan;
 }
 
-function planOne(board, seq, playerId) {
-  const mine = board.filter((m) => m.card && m.seq === seq && m.playerId === playerId);
+function planOne(board, seq, playerId, handNo) {
+  const mine = board.filter((m) => m.card && m.seq === seq && m.playerId === playerId && (m.handNo || 1) === handNo);
   const singles = (kind) => mine.filter((m) => m.kind === kind && !m.fusion);
 
   // 1) stacks of the same card: Finesse and Defense

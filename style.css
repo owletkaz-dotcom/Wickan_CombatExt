@@ -285,8 +285,9 @@ header h2 { margin: 0; flex: 1; }
 @keyframes plus-one { 0% { opacity: 0; transform: translateY(6px) scale(.7); } 20% { opacity: 1; transform: translateY(-2px) scale(1.2); } 100% { opacity: 0; transform: translateY(-16px) scale(1); } }
 
 /* GM's "Next turn" turns black when the player whose turn it is says they are done */
-#next-turn.alert { background: #000 !important; color: #fff !important; border: 1px solid var(--flash) !important; box-shadow: 0 0 10px 1px var(--flash); animation: alert-pulse 1.4s ease-in-out infinite; }
-@keyframes alert-pulse { 50% { box-shadow: 0 0 2px 0 var(--flash); } }
+#prev-turn, #next-turn { background: #000; color: var(--text); border: 1px solid var(--line); }
+#next-turn.alert { animation: alert-flash 0.9s ease-in-out infinite; border-color: var(--flash); }
+@keyframes alert-flash { 0%, 100% { background: #000; color: var(--text); box-shadow: none; } 50% { background: var(--flash); color: #000; box-shadow: 0 0 14px 2px var(--flash); } }
 #next-turn:disabled { opacity: .45; cursor: not-allowed; }
 
 /* right-click Clear: the button flashes black while every hand is discarded */
@@ -298,3 +299,8 @@ header h2 { margin: 0; flex: 1; }
 #damage .split { align-self: stretch; width: 1px; background: var(--accent); margin: 0 4px; }
 #damage { gap: 8px; align-items: center; }
 .played.counter .die::after { content: " ↩"; }
+
+/* GM hand label */
+#bottom { position: relative; }
+#hand-tag { position: absolute; left: 12px; top: -9px; font-size: 10px; font-weight: 700; letter-spacing: .08em; padding: 1px 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); z-index: 2; pointer-events: none; }
+#hand-tag.two { color: #000; background: var(--accent); border-color: var(--accent-light); }

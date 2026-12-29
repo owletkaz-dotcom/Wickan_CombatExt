@@ -1,11 +1,11 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=31";
-import { normalize, endTurn, chances } from "./turns.js?v=31";
-import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=31";
-import { CARDS, MAX_STACK, randomCardKind, inDeck } from "./cards.js?v=31";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=31";
+import { rollDice } from "./actions.js?v=32";
+import { normalize, endTurn, chances } from "./turns.js?v=32";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=32";
+import { CARDS, MAX_STACK, randomCardKind, inDeck } from "./cards.js?v=32";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=32";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -39,10 +39,11 @@ const NS = "com.example.combat";
 const INIT_KEY = `${NS}/initiative`;     // shared with everyone in the room
 const CHAT_CHANNEL = `${NS}/chat`;       // live messages between players
 const HAND_KEY = `${NS}/my-hand`;        // your cards, saved on YOUR browser only (one hand per player)
-const LIMIT_KEY = `${NS}/my-turn-limits`;  // how many discards/refills you used this turn
+const LIMIT_KEY0 = `${NS}/my-turn-limits`;  // how many discards/refills you used this turn
 const TALLY_KEY = `${NS}/my-action-count`; // GM only: actions this turn
 const NOTICE_CHANNEL = `${NS}/notice`;   // "Mira discarded a card" announcements for everyone
 let handKey = HAND_KEY;
+let handBase = HAND_KEY;
 const STATS_KEY = `${NS}/my-stats`;      // saved on YOUR browser only
 const BOARD_KEY = `${NS}/my-board`;      // what happened this round, so hiding the bar doesn't wipe it
 const BOARD_LIMIT = 300;
@@ -78,12 +79,34 @@ let initiative = normalize(null); // { round, activeId, list: [{ id, name, value
 let hand = loadHand();
 let board = loadList(BOARD_KEY, []).filter((m) => Number.isFinite(m.seq)); // every roll, stamped with its turn
 let tally = load(TALLY_KEY, { seq: -1, n: 0 }); // GM only: { seq: which turn, n: actions so far }
-let used = load(LIMIT_KEY, { seq: -1, discard: 0, refill: 0 }); // limits used this turn
+let handNo = 1; // the GM has two hands (1 and 2); everyone else only has hand 1
+const limitKey = () => (handNo === 1 ? LIMIT_KEY0 : `${LIMIT_KEY0}/2`);
+let used = load(limitKey(), { seq: -1, discard: 0, refill: 0 }); // limits used this turn
 let viewBack = 0; // 0 = the live board, 1 = the previous turn, 2 = the one before...
 let stats = loadStats();
 let playerName = "Player";
 let isGM = false;
 let myId = ""; // my Owlbear player id (used to tell whose token / whose card it is)
+
+// GM only: swap between hand 1 and hand 2 (each keeps its own cards and its own discard/refill limits)
+function switchHand() {
+  if (!isGM) return;
+  save(handKey, hand);
+  save(limitKey(), used);
+  handNo = handNo === 1 ? 2 : 1;
+  handKey = handNo === 1 ? handBase : `${handBase}/2`;
+  hand = loadHand();
+  used = load(limitKey(), { seq: -1, discard: 0, refill: 0 });
+  renderHand();
+  renderHandTag();
+  showToast(`Hand ${handNo}`, 1200);
+}
+function renderHandTag() {
+  const tag = $("hand-tag");
+  tag.hidden = !isGM;
+  tag.textContent = `Hand ${handNo}`;
+  tag.classList.toggle("two", handNo === 2);
+}
 
 function loadHand() {
   const saved = load(handKey, null);
@@ -151,7 +174,7 @@ function renderInitiative() {
   $("next-turn").classList.toggle("alert", isGM && initiative.endRequested); // black = a player is done
   $("init-clear").hidden = !isGM; // Clear is for the GM only
   $("init-clear").style.display = isGM ? "" : "none";
-  $("prev-turn").disabled = initiative.history.length === 0;
+  $("prev-turn").disabled = !isGM && initiative.history.length === 0; // the GM always uses it (left-click swaps hands)
   if (viewBack > initiative.history.length) viewBack = 0;
   renderBoard();
   renderTracker();
@@ -221,7 +244,7 @@ async function addSelectedTokens() {
 function setupInitiativeControls() {
   $("init-tokens").onclick = addSelectedTokens;
 
-  $("next-turn").onclick = () => {
+  const nextTurn = () => {
     if (initiative.list.length === 0) return;
     if (!isGM) { // a player: just tell the GM
       const me = initiative.list.find((e) => e.id === initiative.activeId);
@@ -236,27 +259,39 @@ function setupInitiativeControls() {
     saveInitiative();
   };
 
-  $("init-clear").onclick = () => {
-    if (!isGM) return;
+  // Players: left-click = Next turn. GM: left-click swaps between the two hands, right-click = Next turn.
+  $("next-turn").onclick = () => (isGM ? switchHand() : nextTurn());
+  $("next-turn").oncontextmenu = (e) => { if (!isGM) return; e.preventDefault(); nextTurn(); };
+
+  // Clear button (GM):  right-click = clear the board only,  middle-click = clear the initiative
+  const clearBtn = $("init-clear");
+  clearBtn.onclick = () => { if (isGM) showToast("Right-click: clear the board. Middle-click: clear the initiative.", 2500); };
+  clearBtn.onmousedown = (e) => { if (e.button === 1) e.preventDefault(); }; // no auto-scroll circle
+  clearBtn.onauxclick = (e) => {
+    if (e.button !== 1 || !isGM) return;
+    e.preventDefault();
+    flashClear();
     initiative = { ...normalize(null), seq: initiative.seq + 1 };
     viewBack = 0;
     saveInitiative();
   };
-
-  // Right-click Clear (GM): flash black and discard EVERY player's hand. The initiative is left alone.
-  $("init-clear").oncontextmenu = (e) => {
+  clearBtn.oncontextmenu = (e) => {
     e.preventDefault();
     if (!isGM) return;
-    const btn = $("init-clear");
-    btn.classList.remove("flash-black"); void btn.offsetWidth; btn.classList.add("flash-black");
-    setTimeout(() => btn.classList.remove("flash-black"), 700);
-    OBR.broadcast.sendMessage(NOTICE_CHANNEL, { kind: "wipe", who: playerName, seq: initiative.seq, playerId: myId }, { destination: "ALL" }).catch(() => {});
+    flashClear();
+    OBR.broadcast.sendMessage(NOTICE_CHANNEL, { kind: "clearboard", who: playerName, seq: initiative.seq, playerId: myId }, { destination: "ALL" }).catch(() => {});
   };
+  function flashClear() {
+    clearBtn.classList.remove("flash-black"); void clearBtn.offsetWidth; clearBtn.classList.add("flash-black");
+    setTimeout(() => clearBtn.classList.remove("flash-black"), 700);
+  }
 
-  $("prev-turn").onclick = () => {
+  const prevTurn = () => {
     if (viewBack < initiative.history.length) viewBack += 1;
     renderBoard();
   };
+  $("prev-turn").onclick = () => (isGM ? switchHand() : prevTurn());
+  $("prev-turn").oncontextmenu = (e) => { if (!isGM) return; e.preventDefault(); prevTurn(); };
   $("board-live").onclick = () => {
     viewBack = 0;
     renderBoard();
@@ -278,7 +313,7 @@ function useLimit(kind) {
     return false;
   }
   used[kind] += 1;
-  save(LIMIT_KEY, used);
+  save(limitKey(), used);
   return true;
 }
 
@@ -530,8 +565,8 @@ const boardFull = () => myStageCount() >= BOARD_CARD_LIMIT;
 
 // Would this kind of card fuse with something already on the board?
 function wouldFuse(kind) {
-  const hyp = { id: "__new", card: true, seq: initiative.seq, playerId: myId, who: playerName, kind, total: 1, reaction: myStageIsReaction() };
-  const plan = planFusion([...board, hyp], initiative.seq, myId);
+  const hyp = { id: "__new", handNo, card: true, seq: initiative.seq, playerId: myId, who: playerName, kind, total: 1, reaction: myStageIsReaction() };
+  const plan = planFusion([...board, hyp], initiative.seq, myId, handNo);
   return !!plan && plan.removeIds.includes("__new");
 }
 
@@ -581,7 +616,7 @@ function reactionDrops() {
 function countReactionDrop() {
   reactionDrops();
   used.react = (used.react || 0) + 1;
-  save(LIMIT_KEY, used);
+  save(limitKey(), used);
 }
 
 // Greys out what can't be played (full board), except cards that can still fuse
@@ -603,7 +638,7 @@ function scheduleFusion() {
 }
 
 function runFusion() {
-  const plan = planFusion(board, initiative.seq, myId);
+  const plan = planFusion(board, initiative.seq, myId, handNo);
   if (!plan) return;
   // the cards about to merge pulse for a moment
   plan.removeIds.forEach((id) => {
@@ -611,7 +646,7 @@ function runFusion() {
     if (el) el.classList.add("fusing");
   });
   setTimeout(async () => {
-    const again = planFusion(board, initiative.seq, myId); // still valid?
+    const again = planFusion(board, initiative.seq, myId, handNo); // still valid?
     if (!again || again.tile.label !== plan.tile.label) return renderBoard();
     await OBR.broadcast.sendMessage(CHAT_CHANNEL, { type: "fuse", ...again }, { destination: "ALL" });
     rewardCard(again.tile.label, again.tile.reward);
@@ -696,6 +731,7 @@ function buildMessage(label, kind, card) {
     total: rolls.reduce((a, b) => a + b, 0) + bonus,
     seq: initiative.seq, // which turn this belongs to
     card, // played from a hand (gets the card-play animation)
+    handNo, // which of the GM's two hands it came from (fusion only joins cards from the same hand)
     reaction, // played onto the reaction stage
     counter: reaction && !!(def && (def.counter || def.counterJoin)), // a Counter Attack
     count: 1,
@@ -707,7 +743,7 @@ async function postRoll(label, kind, card = false) {
   viewBack = 0; // always jump to the live board when you act
   // Board full: a card that can fuse goes straight into the fusion instead of getting a tile
   if (card && boardFull()) {
-    const plan = planFusion([...board, msg], initiative.seq, myId);
+    const plan = planFusion([...board, msg], initiative.seq, myId, handNo);
     if (plan && plan.removeIds.includes(msg.id)) {
       const removeIds = plan.removeIds.filter((id) => id !== msg.id);
       await OBR.broadcast.sendMessage(CHAT_CHANNEL, { type: "fuse", direct: true, removeIds, tile: plan.tile }, { destination: "ALL" });
@@ -727,6 +763,14 @@ function announceHand(kind, detail, drew = 1) {
 
 // Hand announcements pop up in the bottom-right corner of the Owlbear screen for 4 seconds
 function showNotice(n) {
+  if (n.kind === "clearboard") { // the GM wiped this turn's board (initiative untouched)
+    board = board.filter((m) => m.seq !== n.seq);
+    save(BOARD_KEY, board);
+    renderBoard();
+    refreshHandLock();
+    showToast(`${n.who} cleared the board.`, 2500);
+    return;
+  }
   if (n.kind === "wipe") { // the GM discarded every hand (not a player action, doesn't use up discards)
     hand.forEach((c, i) => c && removeCard(i, "ashing"));
     showToast(`${n.who} discarded everyone's hands.`, 4000);
@@ -909,8 +953,9 @@ OBR.onReady(async () => {
   });
 
   // One hand per player (so two players in one browser don't share cards)
-  handKey = `${HAND_KEY}/${OBR.player.id || ""}`;
+  handBase = handKey = `${HAND_KEY}/${OBR.player.id || ""}`;
   hand = loadHand();
+  renderHandTag();
   OBR.broadcast.onMessage(NOTICE_CHANNEL, (event) => showNotice(event.data));
 
   // Receive chat messages

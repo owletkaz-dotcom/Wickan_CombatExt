@@ -69,3 +69,8 @@ F5 and Ctrl + F5 in Owlbear. The version label tells you which files are loaded.
 - GM: right-click **Clear** to flash it black and discard everyone's hand (the initiative is not cleared).
 - **Counter Attack**: Finesse can be played in a reaction as the ONE counter attack on the board. Only your own Finesse (up to 3) and a Precision (once you have 3×Finesse) can fuse with it; other players' cards can't. Its total shows in the left half of the centre counter (split by a vertical line) and only appears when a counter attack is played. It does not add to the damage.
 - Precision joining a 3×Finesse draws 2 cards.
+
+## GM controls
+- **Clear**: right-click = clear the board only (initiative untouched), middle-click = clear the initiative. Left-click just shows a hint.
+- **Two hands (GM)**: left-click Prev turn or Next turn swaps between Hand 1 and Hand 2 (a tag above the hand shows which). Right-click does the normal Prev / Next turn. Each hand has its own cards and its own discard/refill limits, and cards only fuse with cards from the same hand.
+- Prev turn and Next turn are black. Next turn flashes silver when the player whose turn it is says they are done.
