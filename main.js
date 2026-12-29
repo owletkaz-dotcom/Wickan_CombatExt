@@ -1,11 +1,11 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=32";
-import { normalize, endTurn, chances } from "./turns.js?v=32";
-import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=32";
-import { CARDS, MAX_STACK, randomCardKind, inDeck } from "./cards.js?v=32";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=32";
+import { rollDice } from "./actions.js?v=33";
+import { normalize, endTurn, chances } from "./turns.js?v=33";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=33";
+import { CARDS, MAX_STACK, randomCardKind, inDeck } from "./cards.js?v=33";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=33";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -263,15 +263,21 @@ function setupInitiativeControls() {
   $("next-turn").onclick = () => (isGM ? switchHand() : nextTurn());
   $("next-turn").oncontextmenu = (e) => { if (!isGM) return; e.preventDefault(); nextTurn(); };
 
-  // Clear button (GM):  right-click = clear the board only,  middle-click = clear the initiative
+  // Clear button (GM):  left-click = clear the board,  middle-click = clear the initiative AND the board,  right-click = discard everyone's hands
   const clearBtn = $("init-clear");
-  clearBtn.onclick = () => { if (isGM) showToast("Right-click: clear the board. Middle-click: clear the initiative.", 2500); };
+  const tell = (kind) => OBR.broadcast.sendMessage(NOTICE_CHANNEL, { kind, who: playerName, seq: initiative.seq, playerId: myId }, { destination: "ALL" }).catch(() => {});
+  clearBtn.onclick = () => {
+    if (!isGM) return;
+    flashClear();
+    tell("clearboard"); // the initiative and round are left alone
+  };
   clearBtn.onmousedown = (e) => { if (e.button === 1) e.preventDefault(); }; // no auto-scroll circle
   clearBtn.onauxclick = (e) => {
     if (e.button !== 1 || !isGM) return;
     e.preventDefault();
     flashClear();
-    initiative = { ...normalize(null), seq: initiative.seq + 1 };
+    tell("clearboard");
+    initiative = { ...normalize(null), seq: initiative.seq + 1 }; // a fresh turn number also empties the board
     viewBack = 0;
     saveInitiative();
   };
@@ -279,7 +285,7 @@ function setupInitiativeControls() {
     e.preventDefault();
     if (!isGM) return;
     flashClear();
-    OBR.broadcast.sendMessage(NOTICE_CHANNEL, { kind: "clearboard", who: playerName, seq: initiative.seq, playerId: myId }, { destination: "ALL" }).catch(() => {});
+    tell("wipe");
   };
   function flashClear() {
     clearBtn.classList.remove("flash-black"); void clearBtn.offsetWidth; clearBtn.classList.add("flash-black");
