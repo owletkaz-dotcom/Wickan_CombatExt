@@ -10,7 +10,7 @@
 //
 // Results are added together. Attack cards only fuse with cards played by the SAME player in the SAME turn.
 // Every successful fusion also gives that player one random card (see main.js).
-import { CARDS, MAX_STACK } from "./cards.js?v=36";
+import { CARDS, MAX_STACK } from "./cards.js?v=37";
 
 export const FUSION_WAIT_MS = 700;  // total wait (0.7 s) between playing a card and the fusion happening
 export const FUSION_PULSE_MS = 250; // the last part of that wait, when the cards about to merge pulse
@@ -59,7 +59,7 @@ function planOne(board, seq, playerId, handNo) {
   const base = singles("base").find((m) => m.reaction);
   if (base) {
     const defenses = board.filter((m) => m.card && m.seq === seq && m.reaction && m.kind === "defense" && m.id !== base.id && (!m.fusion || m.fusion === "stack-defense" || m.fusion === "defense-base"));
-    const target = defenses.filter((m) => (m.bases || 0) < MAX_STACK).sort((a, b) => (a.bases || 0) - (b.bases || 0))[0];
+    const target = defenses.filter((m) => (m.bases || 0) < MAX_STACK).sort((a, b) => (a.playerId === playerId ? 0 : 1) - (b.playerId === playerId ? 0 : 1) || (a.bases || 0) - (b.bases || 0))[0]; // your own Defense first, then help someone else's
     if (target) {
       const dcount = target.fusion === "defense-base" ? target.dcount : target.count || 1;
       const bases = (target.bases || 0) + 1;
