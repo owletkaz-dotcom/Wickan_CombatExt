@@ -10,7 +10,7 @@
 //
 // Results are added together. Attack cards only fuse with cards played by the SAME player in the SAME turn.
 // Every successful fusion also gives that player one random card (see main.js).
-import { CARDS, MAX_STACK } from "./cards.js?v=37";
+import { CARDS, MAX_STACK } from "./cards.js?v=39";
 
 export const FUSION_WAIT_MS = 700;  // total wait (0.7 s) between playing a card and the fusion happening
 export const FUSION_PULSE_MS = 250; // the last part of that wait, when the cards about to merge pulse
@@ -23,7 +23,7 @@ export function planFusion(board, seq, playerId, handNo = 1) {
 }
 
 function planOne(board, seq, playerId, handNo) {
-  const mine = board.filter((m) => m.card && m.seq === seq && m.playerId === playerId && (m.handNo || 1) === handNo);
+  const mine = board.filter((m) => m.card && m.seq === seq && m.playerId === playerId);  // both of the GM's hands fuse together
   const singles = (kind) => mine.filter((m) => m.kind === kind && !m.fusion);
 
   // 0) more Defense joining a Defense that already has a Base fused into it
@@ -97,6 +97,7 @@ function build(members, extra) {
       mod: 0,
       bonus: 0,
       reaction: !!members[0].reaction,
+      handNo: members[0].handNo || 1, // a fused tile stays in the hand it came from (GM has two hands)
       counter: members.some((m) => m.counter), // a counter attack stays a counter attack when it fuses
       rewarded,
       reward: extra.reward !== undefined ? extra.reward : Math.max(0, rewarded - paid), // Precision joining a 3×Finesse always draws 2
