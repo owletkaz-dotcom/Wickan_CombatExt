@@ -4,6 +4,7 @@
 //  sides:        the die the card rolls (1D3, 1D5, 1D10)
 //  explodes:     a roll of 10 rolls again and adds to the result (flashes silver)
 //  reactionOnly: can only be played when it is NOT your turn
+//  defendsCounter: besides reactions, the player whose turn it is may play it (unfused with Base) when an opponent has a Counter Attack on the board; it takes damage off the counter attack
 //  breaksBoardLimit: can be played even when the stage already has 5 cards
 //  counter:      can ALSO be played in a reaction as the one Counter Attack (it can fuse with your own Finesse / Precision)
 //  counterJoin:  in a reaction it can only join your own full 3×Finesse counter attack
@@ -32,7 +33,7 @@ export const CARDS = {
     info: "Attack. 1D10. Rolls another D5 on a 10. Cannot be played when it is not your turn.",
   },
   defense: {
-    abbr: "D", name: "Defense", sides: 10, group: "aux", defends: true, perfectOn: 10, reactionOnly: true, breaksBoardLimit: true,
+    abbr: "D", name: "Defense", sides: 10, group: "aux", defends: true, perfectOn: 10, reactionOnly: true, breaksBoardLimit: true, defendsCounter: true,
     info: "Auxiliary. 1D10. Reaction only. Its result is taken off the damage. Fuses with other Defense (up to 3). Rolling a 10 is a perfect defense: ALL damage is negated.",
   },
   base: {

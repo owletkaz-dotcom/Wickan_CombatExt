@@ -1,11 +1,11 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=35";
-import { normalize, endTurn, chances } from "./turns.js?v=35";
-import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=35";
-import { CARDS, MAX_STACK, randomCardKind, inDeck } from "./cards.js?v=35";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=35";
+import { rollDice } from "./actions.js?v=36";
+import { normalize, endTurn, chances } from "./turns.js?v=36";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=36";
+import { CARDS, MAX_STACK, randomCardKind, inDeck } from "./cards.js?v=36";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=36";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -459,15 +459,20 @@ function renderBoard() {
 // Attack cards add up; Defense cards take their result off. A perfect Defense (rolled 10) negates it all.
 function damageFor(seq) {
   const tiles = board.filter((m) => m.seq === seq && m.card && CARDS[m.kind] && !m.counter); // counter attacks are counted separately
-  if (tiles.some((m) => CARDS[m.kind].defends && m.perfect)) return { value: 0, negated: true };
-  const sum = (test) => tiles.filter((m) => test(CARDS[m.kind])).reduce((total, m) => total + m.total, 0);
-  return { value: Math.max(0, sum((c) => c.attack) - sum((c) => c.defends)), negated: false };
+  const defenses = tiles.filter((m) => CARDS[m.kind].defends && m.reaction); // reaction Defense cuts the damage
+  if (defenses.some((m) => m.perfect)) return { value: 0, negated: true };
+  const sum = (list, test) => list.filter((m) => test(CARDS[m.kind])).reduce((total, m) => total + m.total, 0);
+  return { value: Math.max(0, sum(tiles, (c) => c.attack) - sum(defenses, (c) => c.defends)), negated: false };
 }
 
 // The Counter Attack (a reaction Finesse, fused or not): its own total, left of the line
 function counterFor(seq) {
   const tiles = board.filter((m) => m.seq === seq && m.card && m.counter);
-  return tiles.length ? { value: tiles.reduce((t, m) => t + m.total, 0) } : null;
+  if (!tiles.length) return null;
+  // the turn owner's Defense (main stage) cuts the counter attack; a perfect one negates it
+  const mine = board.filter((m) => m.seq === seq && m.card && m.kind === "defense" && !m.reaction);
+  if (mine.some((m) => m.perfect)) return { value: 0 };
+  return { value: Math.max(0, tiles.reduce((t, m) => t + m.total, 0) - mine.reduce((t, m) => t + m.total, 0)) };
 }
 
 let shownCounter = 0;
@@ -581,18 +586,19 @@ function wouldFuse(kind) {
 function playBlock(kind) {
   const def = CARDS[kind];
   const reaction = myStageIsReaction();
-  if (def.reactionOnly && !reaction) return `${def.name} can only be played as a reaction (not on your own turn).`;
+  const counterAgainstMe = board.some((m) => m.card && m.seq === initiative.seq && m.counter && m.playerId !== myId);
+  if (def.reactionOnly && !reaction && !(def.defendsCounter && counterAgainstMe)) return `${def.name} can only be played as a reaction, or on your turn once an opponent counter attacks.`;
   const mineC = counterStats(myId);
     if (reaction && def.counter) {
     if (mineC.finesse >= MAX_STACK) return "Your counter attack already has 3 Finesse.";
   } else if (reaction && def.counterJoin) {
     if (mineC.finesse < MAX_STACK || mineC.precision) return `${def.name} can only join your own 3×Finesse counter attack.`;
   } else if (def.turnOnly && reaction) return `${def.name} can only be played on your own turn.`;
-  if (reaction && def.reactionNeedsDefense && !board.some((m) => m.card && m.seq === initiative.seq && m.reaction && m.kind === "defense")) {
-    return `${def.name} can only be played as a reaction when a Defense card is on the board.`;
+  if (reaction && def.reactionNeedsDefense && !board.some((m) => m.card && m.seq === initiative.seq && m.reaction && m.kind === "defense" && (m.bases || 0) < MAX_STACK)) {
+    return `${def.name} can only be played as a reaction when a Defense card (with room for it) is on the board.`;
   }
   // Each player may have ONE Defense (stackable up to 3×) and ONE Counter Attack (Finesse, stackable) on the reaction board.
-  if (reaction && kind === "defense" && !isGM && defenseCount(myId) >= MAX_STACK) return "Your Defense already has 3 cards.";
+  if (kind === "defense" && !isGM && defenseCount(myId) >= MAX_STACK) return "Your Defense already has 3 cards.";
   // any other card shares a single one-card allowance. The GM can fill the whole stage.
   if (reaction && !isGM && !slotKind(def, kind) && !def.reactionNeedsDefense && reactionDrops() >= REACTION_CARDS_PER_PLAYER) {
     return `You can only play ${REACTION_CARDS_PER_PLAYER} card as a reaction (Base cards joining a Defense don't count).`;
@@ -605,7 +611,7 @@ const canPlay = (kind) => !reactionBlocked(kind) && (!boardFull() || wouldFuse(k
 const slotKind = (def, kind) => kind === "defense" || def.counter || def.counterJoin; // these have their own allowance
 // How many Defense cards a player has deployed (stacked or fused with Base cards)
 function defenseCount(playerId) {
-  return board.filter((m) => m.card && m.seq === initiative.seq && m.reaction && m.kind === "defense" && m.playerId === playerId)
+  return board.filter((m) => m.card && m.seq === initiative.seq && m.kind === "defense" && m.playerId === playerId)
     .reduce((n, m) => n + (m.fusion === "defense-base" ? m.dcount : m.count || 1), 0);
 }
 

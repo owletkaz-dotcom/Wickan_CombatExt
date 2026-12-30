@@ -2,7 +2,7 @@
 // portrait, in turn order, with the current turn highlighted.
 // It reads the same shared initiative list that the main bar writes.
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { normalize } from "./turns.js?v=35";
+import { normalize } from "./turns.js?v=36";
 
 const NS = "com.example.combat";
 const INIT_KEY = `${NS}/initiative`;
