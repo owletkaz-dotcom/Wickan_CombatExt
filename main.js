@@ -1,11 +1,11 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=34";
-import { normalize, endTurn, chances } from "./turns.js?v=34";
-import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=34";
-import { CARDS, MAX_STACK, randomCardKind, inDeck } from "./cards.js?v=34";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=34";
+import { rollDice } from "./actions.js?v=35";
+import { normalize, endTurn, chances } from "./turns.js?v=35";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=35";
+import { CARDS, MAX_STACK, randomCardKind, inDeck } from "./cards.js?v=35";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=35";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -583,9 +583,7 @@ function playBlock(kind) {
   const reaction = myStageIsReaction();
   if (def.reactionOnly && !reaction) return `${def.name} can only be played as a reaction (not on your own turn).`;
   const mineC = counterStats(myId);
-  const joining = (def.counter || def.counterJoin) && mineC.any; // adds to MY counter attack
-  if (reaction && def.counter) {
-    if (board.some((m) => m.card && m.seq === initiative.seq && m.counter && m.playerId !== myId)) return "Only one Counter Attack can be played this turn, and somebody already did.";
+    if (reaction && def.counter) {
     if (mineC.finesse >= MAX_STACK) return "Your counter attack already has 3 Finesse.";
   } else if (reaction && def.counterJoin) {
     if (mineC.finesse < MAX_STACK || mineC.precision) return `${def.name} can only join your own 3×Finesse counter attack.`;
@@ -593,14 +591,23 @@ function playBlock(kind) {
   if (reaction && def.reactionNeedsDefense && !board.some((m) => m.card && m.seq === initiative.seq && m.reaction && m.kind === "defense")) {
     return `${def.name} can only be played as a reaction when a Defense card is on the board.`;
   }
-  // players get ONE card on the reaction board (Base cards that join a Defense don't count); the GM can fill it
-  if (reaction && !isGM && !def.reactionNeedsDefense && !joining && reactionDrops() >= REACTION_CARDS_PER_PLAYER) {
+  // Each player may have ONE Defense (stackable up to 3×) and ONE Counter Attack (Finesse, stackable) on the reaction board.
+  if (reaction && kind === "defense" && !isGM && defenseCount(myId) >= MAX_STACK) return "Your Defense already has 3 cards.";
+  // any other card shares a single one-card allowance. The GM can fill the whole stage.
+  if (reaction && !isGM && !slotKind(def, kind) && !def.reactionNeedsDefense && reactionDrops() >= REACTION_CARDS_PER_PLAYER) {
     return `You can only play ${REACTION_CARDS_PER_PLAYER} card as a reaction (Base cards joining a Defense don't count).`;
   }
   return "";
 }
 const reactionBlocked = (kind) => !!playBlock(kind);
-const canPlay = (kind) => !reactionBlocked(kind) && (!boardFull() || wouldFuse(kind));
+const canPlay = (kind) => !reactionBlocked(kind) && (!boardFull() || wouldFuse(kind) || !!CARDS[kind].breaksBoardLimit);
+
+const slotKind = (def, kind) => kind === "defense" || def.counter || def.counterJoin; // these have their own allowance
+// How many Defense cards a player has deployed (stacked or fused with Base cards)
+function defenseCount(playerId) {
+  return board.filter((m) => m.card && m.seq === initiative.seq && m.reaction && m.kind === "defense" && m.playerId === playerId)
+    .reduce((n, m) => n + (m.fusion === "defense-base" ? m.dcount : m.count || 1), 0);
+}
 
 // How much of a Counter Attack a player has on the board (waiting cards count too)
 function counterStats(playerId) {
@@ -879,7 +886,7 @@ function renderHand(fresh = new Set()) {
           showToast(`The board is full (${BOARD_CARD_LIMIT} cards).`, 2000);
           return;
         }
-        if (myStageIsReaction() && !def.reactionNeedsDefense && !((def.counter || def.counterJoin) && counterStats(myId).any)) countReactionDrop();
+        if (myStageIsReaction() && !def.reactionNeedsDefense && !slotKind(def, card.kind)) countReactionDrop();
         removeCard(i, "flash"); // cards are used up when played
         postRoll(def.name, card.kind, true);
       };

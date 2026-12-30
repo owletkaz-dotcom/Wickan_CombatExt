@@ -10,7 +10,7 @@
 //
 // Results are added together. Attack cards only fuse with cards played by the SAME player in the SAME turn.
 // Every successful fusion also gives that player one random card (see main.js).
-import { CARDS, MAX_STACK } from "./cards.js?v=34";
+import { CARDS, MAX_STACK } from "./cards.js?v=35";
 
 export const FUSION_WAIT_MS = 700;  // total wait (0.7 s) between playing a card and the fusion happening
 export const FUSION_PULSE_MS = 250; // the last part of that wait, when the cards about to merge pulse
@@ -25,6 +25,15 @@ export function planFusion(board, seq, playerId, handNo = 1) {
 function planOne(board, seq, playerId, handNo) {
   const mine = board.filter((m) => m.card && m.seq === seq && m.playerId === playerId && (m.handNo || 1) === handNo);
   const singles = (kind) => mine.filter((m) => m.kind === kind && !m.fusion);
+
+  // 0) more Defense joining a Defense that already has a Base fused into it
+  const defBase = mine.find((m) => m.fusion === "defense-base" && m.dcount < MAX_STACK);
+  const newDef = singles("defense")[0];
+  if (defBase && newDef) {
+    const take = singles("defense").slice(0, MAX_STACK - defBase.dcount);
+    const dcount = defBase.dcount + take.length;
+    return build([defBase, ...take], { kind: "defense", fusion: "defense-base", dcount, bases: defBase.bases, count: dcount + defBase.bases, ...defenseLabels(dcount, defBase.bases), reaction: true });
+  }
 
   // 1) stacks of the same card: Finesse and Defense
   for (const [kind, fusion] of [["finesse", "stack-finesse"], ["defense", "stack-defense"]]) {
@@ -54,9 +63,7 @@ function planOne(board, seq, playerId, handNo) {
     if (target) {
       const dcount = target.fusion === "defense-base" ? target.dcount : target.count || 1;
       const bases = (target.bases || 0) + 1;
-      const lead = dcount > 1 ? `${dcount}×` : "";
-      const tail = bases > 1 ? `${bases}×` : "";
-      return build([target, base], { kind: "defense", fusion: "defense-base", dcount, bases, count: dcount + bases, label: `${lead}Defense+${tail}Base`, short: `${lead}D+${tail}B`, reaction: true });
+      return build([target, base], { kind: "defense", fusion: "defense-base", dcount, bases, count: dcount + bases, ...defenseLabels(dcount, bases), reaction: true });
     }
   }
   return null;
@@ -65,6 +72,12 @@ function planOne(board, seq, playerId, handNo) {
 // Cards drawn for a finished fusion of this many cards: 2 cards -> 1, 3 or more -> 2.
 // Cards that were already fused earlier have been paid for, so joining more never pays twice.
 const rewardFor = (count) => (count >= 3 ? 2 : 1);
+
+function defenseLabels(dcount, bases) {
+  const lead = dcount > 1 ? `${dcount}×` : "";
+  const tail = bases > 1 ? `${bases}×` : "";
+  return { label: `${lead}Defense+${tail}Base`, short: `${lead}D+${tail}B` };
+}
 
 function build(members, extra) {
   const paid = members.reduce((sum, m) => sum + (m.rewarded || 0), 0);
