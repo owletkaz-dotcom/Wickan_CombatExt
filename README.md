@@ -80,3 +80,5 @@ F5 and Ctrl + F5 in Owlbear. The version label tells you which files are loaded.
 - Defense can be played even when the reaction stage already has 5 cards. The row just gets narrower, it never wraps.
 - Base cards played as a reaction fuse into a Defense (single, 2×D or 3×D), up to 3 Base per Defense: 3×D+3×B at most.
 - When an opponent has a Counter Attack on the board, the player whose turn it is may play Defense on the main stage. It does not fuse with Base cards there, and it takes damage off the Counter Attack counter (a perfect 10 negates it).
+- A main-stage Defense shows as a white shield (with its number) at the top right under the divider line, and does not use up any of the 5 card slots.
+- Tokens added to the initiative (or given a new number) flash silver in the strip and their number rolls up.

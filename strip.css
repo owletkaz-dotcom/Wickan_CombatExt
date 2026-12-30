@@ -123,3 +123,13 @@ body {
 .entry.done .portrait { filter: grayscale(1); opacity: 0.4; }
 .entry.done .num { filter: grayscale(1); opacity: 0.6; }
 .entry.done .label { opacity: 0.5; }
+
+/* a token that was just added (or got a new number) flashes silver, like a card being played */
+@keyframes strip-flash {
+  0%   { opacity: 0; filter: brightness(3); }
+  25%  { opacity: 1; filter: brightness(2.2); }
+  100% { filter: none; }
+}
+.entry.flash .portrait { animation: strip-flash .8s ease-out var(--flash-delay, 0ms) backwards; }
+.entry.flash .num { animation: strip-flash .8s ease-out var(--flash-delay, 0ms) backwards; }
+@media (prefers-reduced-motion: reduce) { .entry.flash .portrait, .entry.flash .num { animation: none; } }

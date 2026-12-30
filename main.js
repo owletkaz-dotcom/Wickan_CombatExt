@@ -1,11 +1,11 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=39";
-import { normalize, endTurn, chances } from "./turns.js?v=39";
-import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=39";
-import { CARDS, MAX_STACK, randomCardKind, inDeck } from "./cards.js?v=39";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=39";
+import { rollDice } from "./actions.js?v=40";
+import { normalize, endTurn, chances } from "./turns.js?v=40";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=40";
+import { CARDS, MAX_STACK, randomCardKind, inDeck } from "./cards.js?v=40";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=40";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -374,6 +374,7 @@ function renderPlayedCard(msg, animate) {
   if (msg.fusion) el.classList.add("fused");
   if (msg.perfect) el.classList.add("perfect");
   if (msg.counter) el.classList.add("counter");
+  if (isShield(msg, viewedTurn())) el.classList.add("shield"); // shown as a white shield with the number inside
   const die = document.createElement("div");
   die.className = "die";
   die.textContent = msg.short || (CARDS[msg.kind] && CARDS[msg.kind].abbr) || msg.label;
@@ -429,8 +430,11 @@ async function countStages(num, tile, stages, boomCount = stages.length) {
   }
 }
 
+// A Defense played on the main stage (against a counter attack) is a shield in the corner, not a card
+const isShield = (msg, view) => !!(msg.card && CARDS[msg.kind] && CARDS[msg.kind].defendsCounter && !isReaction(msg, view));
+
 function addToPane(msg, view, animate) {
-  const pane = $(isReaction(msg, view) ? "board-top" : "board-bottom");
+  const pane = $(isShield(msg, view) ? "shields" : isReaction(msg, view) ? "board-top" : "board-bottom");
   pane.append(renderPlayedCard(msg, animate));
   pane.scrollTop = pane.scrollHeight;
 }
@@ -439,6 +443,7 @@ function renderBoard() {
   const view = viewedTurn();
   $("board-top").innerHTML = "";
   $("board-bottom").innerHTML = "";
+  $("shields").innerHTML = "";
   board.filter((m) => m.seq === view.seq).forEach((m) => addToPane(m, view, false));
 
   const active = initiative.list.find((e) => e.id === initiative.activeId);
@@ -569,7 +574,8 @@ function myStageIsReaction() {
 function myStageCount() {
   const view = { ownerId: (initiative.list.find((e) => e.id === initiative.activeId) || {}).ownerId };
   const reaction = myStageIsReaction();
-  return board.filter((m) => m.seq === initiative.seq && isReaction(m, view) === reaction).length;
+  // shields (main-stage Defense) don't take up board space
+  return board.filter((m) => m.seq === initiative.seq && isReaction(m, view) === reaction && !isShield(m, view)).length;
 }
 
 const boardFull = () => myStageCount() >= BOARD_CARD_LIMIT;

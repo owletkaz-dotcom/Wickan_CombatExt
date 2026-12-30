@@ -308,3 +308,12 @@ header h2 { margin: 0; flex: 1; }
 /* always ONE row: when more than 5 cards are down (Defense can break the limit) the tiles just get narrower */
 .pane-body { flex-wrap: nowrap; overflow-y: hidden; overflow-x: hidden; }
 .pane-body > .played { flex: 0 1 62px; min-width: 0; overflow: hidden; width: auto; }
+
+/* Defense on the main stage: a white shield in the top-right corner, under the divider line */
+#pane-bottom { position: relative; }
+#shields { position: absolute; top: 6px; right: 8px; display: flex; gap: 6px; z-index: 3; }
+.played.shield { width: 46px; height: 52px; padding: 0; background: none; border: 0; justify-content: center; overflow: visible; position: relative; }
+.played.shield::before { content: ""; position: absolute; inset: 0; background: center / contain no-repeat url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26'><path d='M12 1 L22 4.5 V12 C22 18.5 17.5 23.2 12 25 C6.5 23.2 2 18.5 2 12 V4.5 Z' fill='white'/></svg>"); filter: drop-shadow(0 0 4px rgba(255,255,255,.35)); }
+.played.shield .die, .played.shield .who { display: none; }
+.played.shield .num { position: relative; z-index: 1; color: #000; font-size: 17px; font-weight: 800; text-align: center; width: 100%; margin-top: -3px; }
+.pane-body > .played.shield { flex: none; }

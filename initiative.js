@@ -2,7 +2,7 @@
 // portrait, in turn order, with the current turn highlighted.
 // It reads the same shared initiative list that the main bar writes.
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { normalize } from "./turns.js?v=39";
+import { normalize } from "./turns.js?v=40";
 
 const NS = "com.example.combat";
 const INIT_KEY = `${NS}/initiative`;
@@ -10,6 +10,7 @@ const INIT_KEY = `${NS}/initiative`;
 let initiative = normalize(null); // { round, activeId, list: [{ id, name, value, tokenId?, done }] }
 let tokens = {};        // tokenId -> { image } (looked up live from the map)
 let lastSignature = ""; // used to avoid redrawing when nothing visible changed
+let known = null;       // id -> value as last drawn (null until the first draw): used to flash + roll new or changed entries
 
 const $ = (id) => document.getElementById(id);
 
@@ -69,6 +70,21 @@ async function removeEntry(id) {
   await OBR.room.setMetadata({ [INIT_KEY]: data });
 }
 
+// The initiative number rapidly rises from 0 to its value (like a card being played)
+function roll(el, target, delay = 0, ms = 700) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  el.textContent = "0";
+  setTimeout(() => {
+    const start = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / ms);
+      el.textContent = t < 1 ? Math.round(target * (1 - Math.pow(1 - t, 3))) : target;
+      if (t < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }, delay);
+}
+
 function render() {
   lastSignature = signature();
   $("round").textContent = `R${initiative.round}`;
@@ -81,9 +97,11 @@ function render() {
     empty.className = "empty";
     empty.innerHTML = "No one<br>yet";
     ul.append(empty);
+    known = {};
     return;
   }
 
+  let fresh = 0; // how many entries are flashing, so they start one after another
   initiative.list.forEach((entry, i) => {
     const li = document.createElement("li");
     li.className = "entry" + (entry.id === initiative.activeId ? " active" : "") + (entry.done ? " done" : "");
@@ -113,7 +131,17 @@ function render() {
 
     li.append(makePortrait(entry), num, label, x);
     ul.append(li);
+
+    // newly added (or re-numbered) tokens flash silver and their number rolls up
+    if (known && known[entry.id] !== entry.value) {
+      const delay = fresh * 120;
+      fresh += 1;
+      li.classList.add("flash");
+      li.style.setProperty("--flash-delay", `${delay}ms`);
+      roll(num, entry.value, delay);
+    }
   });
+  known = Object.fromEntries(initiative.list.map((e) => [e.id, e.value]));
 
   const active = ul.querySelector(".entry.active");
   if (active && active.scrollIntoView) active.scrollIntoView({ block: "nearest" });
