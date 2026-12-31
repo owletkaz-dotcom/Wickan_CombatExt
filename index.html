@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Marks &amp; Cards</title>
-  <link rel="stylesheet" href="style.css?v=42" />
-  <link rel="stylesheet" href="theme.css?v=42" />
+  <link rel="stylesheet" href="style.css?v=43" />
+  <link rel="stylesheet" href="theme.css?v=43" />
 </head>
 <body class="bar-page">
   <script>if (/[?&]mini=1/.test(location.search)) document.body.classList.add("mini");</script>
@@ -16,7 +16,7 @@
     <button data-tab="sheet">Sheet</button>
     <button data-tab="inventory">Inventory</button>
     <button id="toggle-strip" class="tab-tool" title="Show or hide the initiative sidebar">◀ Initiative</button>
-    <span id="version" title="Version of these files. Click the toolbar (sword) icon to hide or show the whole bar.">v42</span>
+    <span id="version" title="Version of these files. Click the toolbar (sword) icon to hide or show the whole bar.">v43</span>
     <button id="minimize" class="win-btn" title="Minimize the bar (click again to bring it back)">&#8212;</button>
   </nav>
 
@@ -50,11 +50,6 @@
     <section id="bottom">
       <div id="d20-col">
         <button type="button" id="d20" title="Left-click: roll a D20.  Right-click: draw cards to fill your empty hand slots.">D20</button>
-        <button type="button" id="priority" title="Refill priority (click to change). Does not affect cards drawn from fusions.">
-          <svg data-mode="defense" viewBox="0 0 24 24"><title>Defensive: refills favour Defense and Base</title><path d="M12 2 L20 5 V12 C20 17 16.5 20.5 12 22 C7.5 20.5 4 17 4 12 V5 Z" fill="currentColor"/></svg>
-          <svg data-mode="offense" viewBox="0 0 24 24"><title>Offensive: refills favour Strike and Finesse</title><path d="M4 4 L18 18 M20 4 L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M2.5 14.5 L7 19 M21.5 14.5 L17 19 M4 20 L6.5 17.5 M20 20 L17.5 17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
-          <svg data-mode="neutral" viewBox="0 0 24 24"><title>Neutral: refills are random</title><path d="M12 2 L20 5 V12 C20 17 16.5 20.5 12 22 C7.5 20.5 4 17 4 12 V5 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 7.5 V16.5 M7.5 12 H16.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
-        </button>
       </div>
       <span id="hand-tag" hidden title="GM: right-click Prev/Next turn to swap hands">Hand 1</span>
       <div id="hand" title="Left-click a card to play it (it is used up). Right-click a card to discard it."></div>
@@ -62,9 +57,16 @@
 
     <!-- TURN CONTROLS -->
     <section id="turnbar">
-      <button type="button" id="prev-turn" title="Look back at the previous turn (this round only)">Prev turn</button>
+      <button type="button" id="priority" title="Refill priority (click to change). Does not affect cards drawn from fusions.">
+        <svg data-mode="defense" viewBox="0 0 24 24"><title>Defensive: refills favour Defense and Base</title><path d="M12 2 L20 5 V12 C20 17 16.5 20.5 12 22 C7.5 20.5 4 17 4 12 V5 Z" fill="currentColor"/></svg>
+        <svg data-mode="offense" viewBox="0 0 24 24"><title>Offensive: refills favour Strike and Finesse</title><path d="M4 4 L18 18 M20 4 L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M2.5 14.5 L7 19 M21.5 14.5 L17 19 M4 20 L6.5 17.5 M20 20 L17.5 17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+        <svg data-mode="neutral" viewBox="0 0 24 24"><title>Neutral: refills are random</title><path d="M12 2 L20 5 V12 C20 17 16.5 20.5 12 22 C7.5 20.5 4 17 4 12 V5 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 7.5 V16.5 M7.5 12 H16.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+      </button>
+      <div id="turn-main">
+      <button type="button" id="prev-turn" title="Look back at the previous turn (this round only)">Prev</button>
       <span id="round">Round 1</span>
-      <button type="button" id="next-turn">Start round</button>
+      <button type="button" id="next-turn">Start</button>
+      </div>
     </section>
   </div>
 
@@ -84,6 +86,6 @@
   <!-- GM only: how many actions the current player has taken this turn -->
   <span id="tracker" title="Actions taken this turn (only the GM sees this)" hidden>0</span>
 
-  <script type="module" src="main.js?v=42"></script>
+  <script type="module" src="main.js?v=43"></script>
 </body>
 </html>

@@ -1,11 +1,11 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=42";
-import { normalize, endTurn, chances } from "./turns.js?v=42";
-import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=42";
-import { CARDS, MAX_STACK, randomCardKind, inDeck } from "./cards.js?v=42";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=42";
+import { rollDice } from "./actions.js?v=43";
+import { normalize, endTurn, chances } from "./turns.js?v=43";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=43";
+import { CARDS, MAX_STACK, randomCardKind, inDeck } from "./cards.js?v=43";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=43";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -167,7 +167,7 @@ function renderInitiative() {
   $("round").textContent = `Round ${initiative.round}`;
   const active = initiative.list.find((e) => e.id === initiative.activeId);
   const mine = !!(active && active.ownerId === myId);
-  $("next-turn").textContent = initiative.activeId ? "Next turn" : "Start round";
+  $("next-turn").textContent = initiative.activeId ? "Next" : "Start";
   // Only the GM moves the turn on. The player whose turn it is can press it to tell the GM they are done.
   $("next-turn").disabled = !isGM && !mine;
   $("next-turn").title = isGM ? "" : mine ? "Tell the GM your turn is over" : "Only the GM moves to the next turn";
