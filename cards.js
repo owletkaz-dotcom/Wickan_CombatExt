@@ -50,5 +50,15 @@ export const CARDS = {
 export const CARD_KEYS = Object.keys(CARDS);
 export const MAX_STACK = 3; // most Finesse (or Defense) cards that can fuse together
 const DECK = CARD_KEYS.filter((k) => CARDS[k].inDeck !== false); // what can be drawn
-export const randomCardKind = () => DECK[Math.floor(Math.random() * DECK.length)];
+// Draw a random card. Kinds listed in `prefer` are PREFER_WEIGHT times as likely (used by the refill priority button).
+const PREFER_WEIGHT = 3;
+export function randomCardKind(prefer = []) {
+  const weights = DECK.map((k) => (prefer.includes(k) ? PREFER_WEIGHT : 1));
+  let roll = Math.random() * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < DECK.length; i++) {
+    roll -= weights[i];
+    if (roll < 0) return DECK[i];
+  }
+  return DECK[DECK.length - 1];
+}
 export const inDeck = (kind) => DECK.includes(kind);

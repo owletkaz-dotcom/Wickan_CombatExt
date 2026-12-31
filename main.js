@@ -1,11 +1,11 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=41";
-import { normalize, endTurn, chances } from "./turns.js?v=41";
-import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=41";
-import { CARDS, MAX_STACK, randomCardKind, inDeck } from "./cards.js?v=41";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=41";
+import { rollDice } from "./actions.js?v=42";
+import { normalize, endTurn, chances } from "./turns.js?v=42";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=42";
+import { CARDS, MAX_STACK, randomCardKind, inDeck } from "./cards.js?v=42";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=42";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
@@ -592,6 +592,7 @@ function wouldFuse(kind) {
 // Why a card can't be played right now ("" = it can)
 function playBlock(kind) {
   const def = CARDS[kind];
+  if (notInInitiative()) return "You are not in the initiative, so you can't play cards this round.";
   const reaction = myStageIsReaction();
   const counterAgainstMe = board.some((m) => m.card && m.seq === initiative.seq && m.counter && m.playerId !== myId);
   if (def.reactionOnly && !reaction && !(def.defendsCounter && counterAgainstMe)) return `${def.name} can only be played as a reaction, or on your turn once an opponent counter attacks.`;
@@ -646,12 +647,17 @@ function countReactionDrop() {
 }
 
 // Greys out what can't be played (full board), except cards that can still fuse
+// Once a round is running, a player who has no token in the initiative can't play cards (the GM always can)
+function notInInitiative() {
+  return !isGM && !!initiative.activeId && !initiative.list.some((e) => e.ownerId === myId);
+}
+
 function refreshHandLock() {
   const slots = $("hand").children;
   hand.forEach((card, i) => {
     if (slots[i] && card) slots[i].classList.toggle("locked", !canPlay(card.kind));
   });
-  $("d20").classList.toggle("locked", boardFull());
+  $("d20").classList.toggle("locked", boardFull() || notInInitiative());
 }
 
 // ---------- Fusion ----------
@@ -822,7 +828,7 @@ function drawCards() {
     if (c) return c;
     drawn += 1;
     fresh.add(i);
-    return { id: crypto.randomUUID(), kind: randomCardKind() };
+    return { id: crypto.randomUUID(), kind: randomCardKind(PRIORITY[priorityMode()]) };
   });
   if (drawn === 0) return;
   save(handKey, hand);
@@ -916,9 +922,30 @@ function renderHand(fresh = new Set()) {
   refreshHandLock();
 }
 
+// ---------- Refill priority (button under the D20) ----------
+// Only refills (right-click D20) use it. Cards drawn from fusions are always random.
+const PRIORITY_KEY = `${NS}/my-priority`;
+const PRIORITY = { offense: ["strike", "finesse"], defense: ["defense", "base"], neutral: [] };
+const PRIORITY_ORDER = ["offense", "defense", "neutral"];
+const PRIORITY_NAMES = { offense: "Offensive (Strike and Finesse)", defense: "Defensive (Defense and Base)", neutral: "Neutral (random)" };
+const priorityMode = () => (PRIORITY[load(PRIORITY_KEY, "neutral")] ? load(PRIORITY_KEY, "neutral") : "neutral");
+
+function renderPriority() {
+  const mode = priorityMode();
+  document.querySelectorAll("#priority svg").forEach((icon) => icon.classList.toggle("on", icon.dataset.mode === mode));
+}
+
 function setupHandControls() {
+  renderPriority();
+  $("priority").onclick = () => {
+    const next = PRIORITY_ORDER[(PRIORITY_ORDER.indexOf(priorityMode()) + 1) % PRIORITY_ORDER.length];
+    save(PRIORITY_KEY, next);
+    renderPriority();
+    showToast(`Refill priority: ${PRIORITY_NAMES[next]}`, 1500);
+  };
   const d20 = $("d20");
   d20.onclick = () => {
+    if (notInInitiative()) return showToast("You are not in the initiative.", 2000);
     if (boardFull()) return showToast(`The board is full (${BOARD_CARD_LIMIT} cards).`, 2000);
     postRoll("D20", "d20", false);
   };

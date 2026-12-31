@@ -133,8 +133,9 @@ header h2 { margin: 0; flex: 1; }
 
 /* ---------- D20 + hand ---------- */
 #bottom { display: flex; gap: 8px; align-items: stretch; padding: 8px 10px; border-bottom: 0; }
+#d20-col { flex: 0 0 84px; display: flex; flex-direction: column; gap: 4px; }
 #d20 {
-  flex: 0 0 84px; height: 84px; font-size: 24px; font-weight: 800;
+  flex: 1; min-height: 0; width: 100%; font-size: 24px; font-weight: 800;
   background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
 }
 #d20:hover { border-color: var(--accent); }
@@ -325,3 +326,9 @@ header h2 { margin: 0; flex: 1; }
 .played.shield.enter-card, .played.shield.enter { animation: shield-pop .35s ease-out !important; }
 @keyframes shield-glow { 50% { filter: drop-shadow(0 0 8px #fff); } }
 .played.shield.fusing, .played.shield.boom { animation: shield-glow .45s ease-in-out !important; }
+
+/* refill priority: three icons, the active one is white */
+#priority { flex: 0 0 24px; display: flex; justify-content: space-around; align-items: center; padding: 0 4px; background: #000; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+#priority svg { width: 18px; height: 18px; color: #4a4a50; transition: color .15s; }
+#priority svg.on { color: #fff; filter: drop-shadow(0 0 3px rgba(255,255,255,.5)); }
+#priority:hover { border-color: var(--accent); }

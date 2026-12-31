@@ -82,3 +82,5 @@ F5 and Ctrl + F5 in Owlbear. The version label tells you which files are loaded.
 - When an opponent has a Counter Attack on the board, the player whose turn it is may play Defense on the main stage. It does not fuse with Base cards there, and it takes damage off the Counter Attack counter (a perfect 10 negates it).
 - A main-stage Defense shows as a small white shield (with its number) on the divider line, far right, and does not use up any of the 5 card slots. The Counter Attack damage is a white upside-down triangle on the divider line, far left (only while a counter attack exists).
 - Tokens added to the initiative (or given a new number) flash silver in the strip and their number rolls up.
+- Players who have no token in the initiative can't play cards (or roll the D20) once a round is running. The GM always can.
+- **Refill priority**: the three icons under the D20 (click to cycle). Swords = Offensive (Strike and Finesse are 3x as likely on refill), left shield = Defensive (Defense and Base), shield with + = Neutral (random). The active icon is white. Cards drawn from fusions are always random.
