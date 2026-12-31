@@ -10,7 +10,7 @@
 //
 // Results are added together. Attack cards only fuse with cards played by the SAME player in the SAME turn.
 // Every successful fusion also gives that player one random card (see main.js).
-import { CARDS, MAX_STACK } from "./cards.js?v=43";
+import { CARDS, MAX_STACK } from "./cards.js?v=44";
 
 export const FUSION_WAIT_MS = 700;  // total wait (0.7 s) between playing a card and the fusion happening
 export const FUSION_PULSE_MS = 250; // the last part of that wait, when the cards about to merge pulse

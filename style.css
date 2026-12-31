@@ -132,10 +132,10 @@ header h2 { margin: 0; flex: 1; }
 .msg img { max-width: 100%; max-height: 160px; border-radius: 6px; margin-top: 4px; display: block; }
 
 /* ---------- D20 + hand ---------- */
-#bottom { display: flex; gap: 8px; align-items: stretch; padding: 8px 10px; border-bottom: 0; }
+#bottom { display: flex; gap: 8px; align-items: stretch; padding: 8px 10px 3px; border-bottom: 0; }
 #d20-col { flex: 0 0 84px; display: flex; }
 #d20 {
-  flex: 1; width: 100%; height: 84px; font-size: 24px; font-weight: 800;
+  flex: 1; width: 100%; min-height: 84px; font-size: 24px; font-weight: 800;
   background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
 }
 #d20:hover { border-color: var(--accent); }
@@ -155,7 +155,7 @@ header h2 { margin: 0; flex: 1; }
 .card.empty:hover { filter: none; }
 
 /* ---------- Turn controls ---------- */
-#turnbar { display: flex; align-items: center; gap: 8px; padding: 6px 10px 10px; border-bottom: 0; }
+#turnbar { display: flex; align-items: center; gap: 8px; padding: 3px 10px 8px; border-bottom: 0; }
 #turn-main { flex: 1; display: flex; align-items: center; justify-content: center; gap: 12px; }
 #turn-main button { padding: 4px 12px; font-size: 13px; }
 #turnbar #round { color: var(--text); font-size: 13px; }

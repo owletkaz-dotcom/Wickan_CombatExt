@@ -1,11 +1,11 @@
 // Marks & Cards - extension for Owlbear Rodeo
 // Loads the official Owlbear SDK straight from the web (no install needed).
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
-import { rollDice } from "./actions.js?v=43";
-import { normalize, endTurn, chances } from "./turns.js?v=43";
-import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=43";
-import { CARDS, MAX_STACK, randomCardKind, inDeck } from "./cards.js?v=43";
-import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=43";
+import { rollDice } from "./actions.js?v=44";
+import { normalize, endTurn, chances } from "./turns.js?v=44";
+import { planFusion, rollD10, FUSION_WAIT_MS, FUSION_PULSE_MS } from "./fusion.js?v=44";
+import { CARDS, MAX_STACK, randomCardKind, inDeck } from "./cards.js?v=44";
+import { isStripWanted, setStripWanted, hideAll, listenForToggle, announce, showToast } from "./bar.js?v=44";
 
 // ---------- Initiative sidebar button ----------
 // Set up first and on its own, so nothing else in this file can stop it working.
