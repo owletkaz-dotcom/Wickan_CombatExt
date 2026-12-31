@@ -295,8 +295,6 @@ header h2 { margin: 0; flex: 1; }
 @keyframes clear-black { 0%, 40% { background: #000; color: #fff; box-shadow: 0 0 12px 2px #000; } 100% { box-shadow: none; } }
 
 /* split counter: Counter Attack (left) | damage (right) */
-#damage .ctr-num { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); min-width: 14px; text-align: center; }
-#damage .split { align-self: stretch; width: 1px; background: var(--accent); margin: 0 4px; }
 #damage { gap: 8px; align-items: center; }
 .played.counter .die::after { content: " ↩"; }
 
@@ -309,11 +307,21 @@ header h2 { margin: 0; flex: 1; }
 .pane-body { flex-wrap: nowrap; overflow-y: hidden; overflow-x: hidden; }
 .pane-body > .played { flex: 0 1 62px; min-width: 0; overflow: hidden; width: auto; }
 
-/* Defense on the main stage: a white shield in the top-right corner, under the divider line */
-#pane-bottom { position: relative; }
-#shields { position: absolute; top: 6px; right: 8px; display: flex; gap: 6px; z-index: 3; }
-.played.shield { width: 46px; height: 52px; padding: 0; background: none; border: 0; justify-content: center; overflow: visible; position: relative; }
-.played.shield::before { content: ""; position: absolute; inset: 0; background: center / contain no-repeat url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26'><path d='M12 1 L22 4.5 V12 C22 18.5 17.5 23.2 12 25 C6.5 23.2 2 18.5 2 12 V4.5 Z' fill='white'/></svg>"); filter: drop-shadow(0 0 4px rgba(255,255,255,.35)); }
+
+/* Main-stage Defense = a small white shield on the divider line (far right).
+   Counter Attack damage = a white upside-down triangle on the divider line (far left). */
+#shields, #counter-badge { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; }
+#shields { right: 8px; display: flex; gap: 4px; }
+#counter-badge { left: 8px; width: 34px; height: 34px; display: flex; justify-content: center; pointer-events: none; }
+#counter-badge[hidden] { display: none; }
+#counter-badge::before { content: ""; position: absolute; inset: 0; background: center / contain no-repeat url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M1.5 3 H22.5 L12 22.5 Z' fill='white' stroke='white' stroke-width='1.5' stroke-linejoin='round'/></svg>"); filter: drop-shadow(0 0 3px rgba(255,255,255,.35)); }
+#counter-badge .ctr-num { position: relative; z-index: 1; color: #000; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 5px; }
+.played.shield { width: 34px; height: 39px; padding: 0; background: none !important; border: 0 !important; box-shadow: none !important; justify-content: center; overflow: visible; position: relative; animation: none !important; }
+.played.shield::before { content: ""; position: absolute; inset: 0; background: center / contain no-repeat url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26'><path d='M12 1 L22 4.5 V12 C22 18.5 17.5 23.2 12 25 C6.5 23.2 2 18.5 2 12 V4.5 Z' fill='white'/></svg>"); filter: drop-shadow(0 0 3px rgba(255,255,255,.35)); }
+.played.shield::after { display: none !important; animation: none !important; } /* no square flash box around it */
 .played.shield .die, .played.shield .who { display: none; }
-.played.shield .num { position: relative; z-index: 1; color: #000; font-size: 17px; font-weight: 800; text-align: center; width: 100%; margin-top: -3px; }
-.pane-body > .played.shield { flex: none; }
+.played.shield .num { position: relative; z-index: 1; color: #000; font-size: 13px; font-weight: 800; text-align: center; width: 100%; margin-top: -2px; }
+@keyframes shield-pop { 0% { opacity: 0; transform: scale(.5); } 60% { transform: scale(1.15); } 100% { opacity: 1; transform: none; } }
+.played.shield.enter-card, .played.shield.enter { animation: shield-pop .35s ease-out !important; }
+@keyframes shield-glow { 50% { filter: drop-shadow(0 0 8px #fff); } }
+.played.shield.fusing, .played.shield.boom { animation: shield-glow .45s ease-in-out !important; }
